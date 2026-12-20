@@ -53,6 +53,8 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;str
 #hint{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:center;pointer-events:none}
 #hint span{background:rgba(12,14,16,.82);color:#fff;font-size:14px;line-height:1.4;padding:8px 12px;border-radius:8px;text-align:center}
 #fit{position:absolute;right:12px;bottom:12px;background:rgba(12,14,16,.82);color:#fff;font-size:14px;font-weight:600;padding:0 14px;min-height:44px;border-radius:8px}
+.room{flex:none;padding:8px 12px;border-bottom:1px solid var(--line)}
+.room input{min-height:44px;padding:8px 14px}
 .bar{display:flex;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));flex:none;border-top:1px solid var(--line)}
 .bar .btn{flex:1;padding-inline:8px}
 .bar .tool[aria-pressed=true]{background:var(--tape);color:#14171a}
@@ -94,20 +96,6 @@ dialog h2{font-size:18px;line-height:1.35}
 .shead .txt{min-height:44px;padding:0 12px;color:var(--mute);font-weight:600}
 .shead h2{outline:0}
 .sbody{overflow-y:auto;padding:4px 16px max(16px,env(safe-area-inset-bottom));overscroll-behavior:contain}
-.spaces{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--soft);border-radius:10px;padding:4px;margin-bottom:12px}
-.spaces button{min-height:44px;border-radius:7px;font-weight:600;font-size:15px;color:var(--mute)}
-.spaces button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
-.grp{margin-bottom:16px}
-.grp h3{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:6px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chips button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:15px;text-align:left}
-.chips button{position:relative}
-.chips button.used{background:var(--soft)}
-.chips button small{position:absolute;right:-5px;top:-8px;background:var(--tape);color:#14171a;font-size:12px;font-weight:700;line-height:20px;min-width:20px;padding:0 6px;border-radius:10px;text-align:center}
-.inline{display:flex;gap:8px}.inline .btn{flex:none;min-height:50px}
-.picked{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
-.picked b{font-size:18px}
-.picked button{min-height:44px;padding:0 4px;color:var(--acc);font-weight:600;white-space:nowrap}
 .val{position:relative}
 .val input{font-size:28px!important;font-weight:700;font-variant-numeric:tabular-nums;padding:8px 56px 8px 14px!important;min-height:60px!important}
 .val input::placeholder{font-weight:500;color:var(--mute);opacity:.7}
@@ -124,7 +112,7 @@ dialog h2{font-size:18px;line-height:1.35}
 <main id="start" hidden>
   <div>
     <h1>사진 위에 치수를 적습니다</h1>
-    <p class="lead">사진에 선을 긋고 줄자로 잰 값을 적으면, 치수 적힌 사진과 치수표로 저장됩니다.</p>
+    <p class="lead">사진을 찍고 선을 그은 뒤, 잰 값과 메모를 적으면 됩니다.</p>
   </div>
   <div class="acts">
     <button class="btn main" id="bCam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 찍기</button>
@@ -145,6 +133,7 @@ dialog h2{font-size:18px;line-height:1.35}
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
+    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 안방)"></div>
     <div id="stage">
       <canvas id="cv" aria-label="치수를 적는 사진. 적은 내용은 치수표 탭에서도 고칠 수 있습니다."></canvas>
       <div id="hint" aria-live="polite"><span></span></div>
@@ -170,11 +159,9 @@ dialog h2{font-size:18px;line-height:1.35}
       <ul class="rows" id="noteRows"></ul>
       <div class="save">
         <h2>저장</h2>
-        <label class="f">현장 이름 <input type="text" id="site" maxlength="30" autocomplete="off" placeholder="예: 연습 현장">
-          <small>파일 이름에 들어갑니다. 고객 이름이나 주소는 적지 마세요.</small></label>
         <p class="warn" id="missing" hidden></p>
         <button class="btn main" id="bJpg">치수 적힌 사진 저장</button>
-        <button class="btn main" id="bCsv">치수표 저장 (엑셀용)</button>
+        <button class="btn" id="bCsv">치수표 저장 (엑셀용)</button>
         <p class="note" id="saved" role="status"></p>
         <p class="warn" id="noKeep" hidden>이 브라우저에서는 작업 내용이 자동으로 보관되지 않습니다. 화면을 닫기 전에 저장해 주세요.</p>
       </div>
@@ -183,17 +170,9 @@ dialog h2{font-size:18px;line-height:1.35}
 </main>
 
 <dialog class="sheet" id="dDim" aria-labelledby="dDimT">
-  <div class="shead"><h2 id="dDimT" tabindex="-1" autofocus>어디를 잰 치수인가요?</h2><button class="txt" id="dCancel">취소</button></div>
+  <div class="shead"><h2 id="dDimT" tabindex="-1" autofocus>잰 값을 적으세요</h2><button class="txt" id="dCancel">취소</button></div>
   <div class="sbody">
-    <div id="stepName">
-      <div class="spaces" id="spaces"></div>
-      <div id="groups"></div>
-      <div class="grp"><h3>목록에 없는 이름</h3>
-        <div class="inline"><input type="text" id="ownName" maxlength="30" autocomplete="off" aria-label="직접 적는 치수 이름" placeholder="직접 적기"><button class="btn" id="ownOk">쓰기</button></div>
-      </div>
-    </div>
-    <form id="stepVal" hidden>
-      <div class="picked"><b id="pName"></b><button type="button" id="pChange">이름 바꾸기</button></div>
+    <form id="stepVal">
       <div class="val"><input type="text" id="val" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="줄자로 잰 값, mm" aria-describedby="vnote" placeholder="줄자로 잰 값"><span>mm</span></div>
       <p class="vnote" id="vnote" aria-live="polite"></p>
       <div id="lz" hidden>
@@ -201,7 +180,7 @@ dialog h2{font-size:18px;line-height:1.35}
         <button type="button" class="all" id="lzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
         <p class="note" id="lzMsg" role="status"></p>
       </div>
-      <input type="text" id="memo" maxlength="60" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 걸레받이 위에서 잼)">
+      <input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 창문 폭)">
       <div class="acts2"><button class="btn main" id="dSave">적기</button></div>
     </form>
   </div>
@@ -228,27 +207,10 @@ dialog h2{font-size:18px;line-height:1.35}
 'use strict';
 const $ = id => document.getElementById(id);
 
-/* ── 치수 이름 목록. 코드는 나중에 3D·견적·CAD가 값을 찾는 열쇠이므로 한번 쓰기 시작하면 바꾸지 않는다. ── */
-const SPACES = [
-  {id:'kitchen', name:'주방', groups:[
-    ['벽과 천장', [['front_wall_w','정면 벽 폭'],['left_wall_w','왼쪽 벽 폭'],['right_wall_w','오른쪽 벽 폭'],['ceiling_h','천장 높이'],['crown_h','천장 몰딩 높이']]],
-    ['창문', [['window_w','창문 폭'],['window_h','창문 높이'],['window_from_floor','바닥에서 창문까지'],['window_from_wall','벽에서 창문까지']]],
-    ['배관과 전기', [['water_from_wall','벽에서 수도까지'],['water_from_floor','바닥에서 수도까지'],['drain_from_wall','벽에서 배수구까지'],['gas_from_wall','벽에서 가스까지'],['gas_from_floor','바닥에서 가스까지'],['outlet_from_wall','벽에서 콘센트까지'],['outlet_from_floor','바닥에서 콘센트까지'],['vent_from_wall','벽에서 배기구까지'],['vent_from_floor','바닥에서 배기구까지']]],
-    ['기둥과 보', [['column_w','기둥 폭'],['column_d','기둥 깊이'],['beam_h','보 높이'],['beam_d','보 깊이']]],
-    ['냉장고 자리', [['fridge_w','냉장고 자리 폭'],['fridge_h','냉장고 자리 높이'],['fridge_d','냉장고 자리 깊이']]]]},
-  {id:'closet', name:'붙박이장', groups:[
-    ['장이 들어갈 자리', [['space_w','붙박이장 자리 폭'],['space_h','붙박이장 자리 높이'],['space_d','붙박이장 자리 깊이']]],
-    ['걸리는 것', [['crown_h','천장 몰딩 높이'],['baseboard_h','걸레받이 높이'],['curtain_box_d','커튼박스 깊이'],['outlet_from_wall','벽에서 콘센트까지'],['outlet_from_floor','바닥에서 콘센트까지'],['door_from_wall','벽에서 방문까지']]],
-    ['기둥과 보', [['column_w','기둥 폭'],['column_d','기둥 깊이'],['beam_h','보 높이'],['beam_d','보 깊이']]]]},
-  {id:'shoe', name:'신발장', groups:[
-    ['장이 들어갈 자리', [['space_w','신발장 자리 폭'],['space_h','신발장 자리 높이'],['space_d','신발장 자리 깊이']]],
-    ['걸리는 것', [['door_from_wall','벽에서 현관문까지'],['step_h','현관 바닥 단 높이'],['panel_w','분전함 폭'],['panel_h','분전함 높이'],['panel_from_floor','바닥에서 분전함까지'],['panel_from_wall','벽에서 분전함까지'],['crown_h','천장 몰딩 높이']]]]}
-];
-
 /* ── 상태 ── */
 let img = null, photoBlob = null;            // 화면에 올린 사진
-let items = [], site = '', undo = [];
-let sel = null, pending = null, mode = 'dim', space = 'kitchen';
+let items = [], room = '', undo = [];          // room: 방 이름. 사진마다 하나
+let sel = null, pending = null, mode = 'dim';
 let view = {s:1, x:0, y:0}, lift = 0;        // 확대 배율과 이동, 입력 창이 뜰 때 사진을 올리는 양
 let savedJpg = false, savedCsv = false;
 
@@ -292,7 +254,7 @@ function get(key){
     r.onsuccess = () => ok(r.result); r.onerror = () => ok();
   });
 }
-function keepNow(){ clearTimeout(keepT); keepT = 0; if(img) put('data', {items, site, savedJpg, savedCsv}); }
+function keepNow(){ clearTimeout(keepT); keepT = 0; if(img) put('data', {items, room, savedJpg, savedCsv}); }
 function keep(){ clearTimeout(keepT); keepT = setTimeout(keepNow, 200); }
 addEventListener('pagehide', () => { if(keepT) keepNow(); });
 document.addEventListener('visibilitychange', () => { if(document.hidden && keepT) keepNow(); });
@@ -315,7 +277,7 @@ async function usePhoto(src, done){
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
   const b = await toBlob(c, 'image/jpeg', .92);
   img = await loadBlob(b); photoBlob = b;
-  items = []; undo = []; sel = pending = null; site = ''; $('site').value = '';
+  items = []; undo = []; sel = pending = null; room = $('room').value = '';
   savedJpg = savedCsv = false; $('saved').textContent = '';
   put('photo', b); keepNow(); openWork();
 }
@@ -356,29 +318,35 @@ function roundRect(g, x, y, w, h, r){
 function inside(R, b){
   b.x = b.w < R.w ? clamp(b.x, R.x, R.x + R.w - b.w) : R.x; b.y = clamp(b.y, R.y, R.y + R.h - b.h); return b;
 }
-function dimShape(g, it, R, u, no){
-  const a = at(R, it.ax, it.ay), b = at(R, it.bx, it.by), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
-  const s = {a, b, len, nx: -(b[1] - a[1]) / len, ny: (b[0] - a[0]) / len};
-  if(!it.name) return s;
-  const n = no + '  ' + it.name, v = it.value == null ? '값 없음' : fmt(it.value);
-  g.font = `600 ${11 * u}px ${FONT}`; const w1 = g.measureText(n).width;
-  g.font = `700 ${17 * u}px ${FONT}`; const w2 = g.measureText(v).width;
-  const w = Math.max(w1, w2) + 14 * u, h = 37 * u;
-  let cx = a[0] + (b[0] - a[0]) * it.t, cy = a[1] + (b[1] - a[1]) * it.t;
-  // 선이 이름표보다 짧으면 이름표를 선 옆으로 비켜 놓는다
-  const need = Math.abs(s.ny) * w + Math.abs(s.nx) * h + 20 * u;
-  if(len < need){ const off = (Math.abs(s.nx) * w + Math.abs(s.ny) * h) / 2 + 9 * u, d = (s.ny > 0 || (s.ny === 0 && s.nx < 0)) ? -1 : 1; cx += s.nx * off * d; cy += s.ny * off * d; }
-  s.box = inside(R, {x: cx - w / 2, y: cy - h / 2, w, h}); s.n = n; s.v = v;
-  return s;
-}
-function noteShape(g, it, R, u){
-  g.font = `600 ${13 * u}px ${FONT}`;
-  const max = Math.min(190 * u, R.w - 20 * u), lines = [];
-  for(const para of it.text.split('\n')){
+function wrap(g, text, max){
+  const lines = [];
+  for(const para of text.split('\n')){
     let cur = '';
     for(const ch of para){ if(cur && g.measureText(cur + ch).width > max){ const sp = cur.lastIndexOf(' '); if(sp > 0 && ch !== ' '){ lines.push(cur.slice(0, sp)); cur = cur.slice(sp + 1) + ch; } else { lines.push(cur); cur = ch.trim(); } } else cur += ch; }
     lines.push(cur);
   }
+  return lines;
+}
+// 이름표: 메모가 있으면 위에 작게, 아래에 번호와 값
+function dimShape(g, it, R, u, no){
+  const a = at(R, it.ax, it.ay), b = at(R, it.bx, it.by), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+  const s = {a, b, len, nx: -(b[1] - a[1]) / len, ny: (b[0] - a[0]) / len};
+  if(it.fresh) return s; // 아직 적기 전인 선
+  s.n = String(no); s.v = it.value == null ? '값 없음' : fmt(it.value);
+  g.font = `600 ${11 * u}px ${FONT}`; s.lines = it.memo ? wrap(g, it.memo, 130 * u) : []; s.wn = g.measureText(s.n).width + 6 * u;
+  const wm = Math.max(0, ...s.lines.map(l => g.measureText(l).width));
+  g.font = `700 ${17 * u}px ${FONT}`; s.wv = g.measureText(s.v).width;
+  const w = Math.max(wm, s.wn + s.wv) + 14 * u, h = (25 + s.lines.length * 14) * u;
+  let cx = a[0] + (b[0] - a[0]) * it.t, cy = a[1] + (b[1] - a[1]) * it.t;
+  // 선이 이름표보다 짧으면 이름표를 선 옆으로 비켜 놓는다
+  const need = Math.abs(s.ny) * w + Math.abs(s.nx) * h + 20 * u;
+  if(len < need){ const off = (Math.abs(s.nx) * w + Math.abs(s.ny) * h) / 2 + 9 * u, d = (s.ny > 0 || (s.ny === 0 && s.nx < 0)) ? -1 : 1; cx += s.nx * off * d; cy += s.ny * off * d; }
+  s.box = inside(R, {x: cx - w / 2, y: cy - h / 2, w, h});
+  return s;
+}
+function noteShape(g, it, R, u){
+  g.font = `600 ${13 * u}px ${FONT}`;
+  const lines = wrap(g, it.text, Math.min(190 * u, R.w - 20 * u));
   const w = Math.max(...lines.map(l => g.measureText(l).width)) + 16 * u, h = lines.length * 18 * u + 10 * u, p = at(R, it.x, it.y);
   return {lines, box: inside(R, {x: p[0] - w / 2, y: p[1] - h / 2, w, h})};
 }
@@ -393,9 +361,10 @@ function drawDim(g, it, R, u, no, on){
   if(s.box){
     const b = s.box;
     roundRect(g, b.x, b.y, b.w, b.h, 5 * u); g.fillStyle = TAPE; g.fill(); g.strokeStyle = on ? PICK : INK; g.lineWidth = (on ? 3 : 1.5) * u; g.stroke();
-    g.fillStyle = INK; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
-    g.font = `600 ${11 * u}px ${FONT}`; g.fillText(s.n, b.x + b.w / 2, b.y + 13.5 * u);
-    g.font = `700 ${17 * u}px ${FONT}`; g.fillText(s.v, b.x + b.w / 2, b.y + 30.5 * u);
+    g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.font = `600 ${11 * u}px ${FONT}`;
+    s.lines.forEach((l, i) => g.fillText(l, b.x + b.w / 2, b.y + (14 + i * 14) * u));
+    const x = b.x + (b.w - s.wn - s.wv) / 2, y = b.y + b.h - 6.5 * u;
+    g.textAlign = 'left'; g.fillText(s.n, x, y); g.font = `700 ${17 * u}px ${FONT}`; g.fillText(s.v, x + s.wn, y);
   }
   if(on) for(const p of [s.a, s.b]){ g.beginPath(); g.arc(p[0], p[1], 10 * u, 0, 7); g.fillStyle = 'rgba(37,99,235,.35)'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.stroke(); }
 }
@@ -405,8 +374,14 @@ function drawNote(g, it, R, u, on){
   g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `600 ${13 * u}px ${FONT}`;
   s.lines.forEach((l, i) => g.fillText(l, b.x + 8 * u, b.y + (18 + i * 18) * u));
 }
+function drawRoom(g, R, u){ // 방 이름은 사진 왼쪽 아래에
+  const t = room.trim(); if(!t) return;
+  g.font = `700 ${15 * u}px ${FONT}`; const w = g.measureText(t).width + 18 * u, h = 28 * u, x = R.x + 8 * u, y = R.y + R.h - h - 8 * u;
+  roundRect(g, x, y, w, h, 5 * u); g.fillStyle = INK; g.fill();
+  g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x + 9 * u, y + 19.5 * u);
+}
 function drawAll(g, R, u, live){
-  g.drawImage(img, R.x, R.y, R.w, R.h);
+  g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u);
   // 새로 긋거나 고치는 중인 것은 목록의 원래 것 대신 보여 준다
   const list = live && pending ? items.filter(i => i.id !== pending.id).concat(pending) : items;
   let n = 0; const no = new Map(); for(const i of items) if(i.type === 'dim') no.set(i.id, ++n);
@@ -517,7 +492,7 @@ cv.addEventListener('pointermove', e => {
   if(act.kind === 'wait'){
     if(Math.hypot(p[0] - act.p[0], p[1] - act.p[1]) < 8) return;
     if(act.hit?.label){ const it = act.hit.it; act = {kind: it.type === 'note' ? 'note' : 'label', it, p: act.p, before: {...it}, undo: JSON.stringify(items)}; }
-    else if(mode === 'dim' && !sel){ const q = toImg(act.p); pending = {id: uid(), type:'dim', ax:q[0], ay:q[1], bx:q[0], by:q[1], t:.5, space:'', code:'', name:'', value:null, memo:''}; act = {kind:'new', p: act.p}; hint(''); }
+    else if(mode === 'dim' && !sel){ const q = toImg(act.p); pending = {id: uid(), type:'dim', ax:q[0], ay:q[1], bx:q[0], by:q[1], t:.5, value:null, memo:'', fresh:true}; act = {kind:'new', p: act.p}; hint(''); }
     else { act = {kind:'none'}; return; }
   }
   const q = toImg(p);
@@ -566,10 +541,8 @@ function showSheet(d, it){
 function edit(it, fresh){
   isNew = !!fresh; editing = {...it};
   if(it.type === 'note'){ $('noteTxt').value = it.text; $('nSave').textContent = fresh ? '적기' : '고치기'; showSheet($('dNote'), it); $('noteTxt').focus(); return; }
-  pending = editing; $('val').value = it.value == null ? '' : String(it.value); $('memo').value = it.memo; $('ownName').value = ''; $('dSave').textContent = fresh ? '적기' : '고치기';
-  if(it.space && it.space !== 'custom') space = it.space;
-  step(it.name ? 'val' : 'name'); checkVal(); laserUi(); showSheet($('dDim'), it);
-  if(it.name) focusVal();
+  pending = editing; $('val').value = it.value == null ? '' : String(it.value); $('memo').value = it.memo; $('dSave').textContent = fresh ? '적기' : '고치기';
+  checkVal(); laserUi(); showSheet($('dDim'), it); focusVal();
 }
 // 줄자가 연결돼 있으면 자판이 화면을 가리지 않게 값 칸을 자동으로 고르지 않는다
 function focusVal(){ (laser.on ? $('dDimT') : $('val')).focus(); }
@@ -578,47 +551,20 @@ function shut(d){ closed(); d.close(); }
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
 $('dCancel').onclick = () => shut($('dDim')); $('nCancel').onclick = () => shut($('dNote'));
 
-function step(s){
-  $('stepName').hidden = s !== 'name'; $('stepVal').hidden = s !== 'val';
-  $('dDimT').textContent = s === 'name' ? '어디를 잰 치수인가요?' : '잰 값을 적으세요';
-  if(s === 'name') names(); else $('pName').textContent = editing.name;
-}
-function names(){
-  $('spaces').replaceChildren(...SPACES.map(s => { const b = document.createElement('button'); b.textContent = s.name; b.setAttribute('aria-pressed', s.id === space); b.onclick = () => { space = s.id; names(); $('dDim').querySelector('.sbody').scrollTop = 0; }; return b; }));
-  const used = usedNos();
-  $('groups').replaceChildren(...SPACES.find(s => s.id === space).groups.map(([title, list]) => {
-    const g = document.createElement('div'); g.className = 'grp';
-    const h = document.createElement('h3'); h.textContent = title; const c = document.createElement('div'); c.className = 'chips';
-    for(const [code, name] of list){
-      const b = document.createElement('button'); b.textContent = name; const u = used(space, code, name);
-      if(u.length){ const s = document.createElement('small'); s.textContent = u.join('·'); b.className = 'used'; b.setAttribute('aria-label', `${name}, ${u.join('·')}번에 씀`); b.append(s); }
-      b.onclick = () => choose(space, code, name); c.append(b);
-    }
-    g.append(h, c); return g;
-  }));
-}
-const usedNos = () => (sp, code, name) => dims().map((d, i) => d.id !== editing?.id && d.space === sp && d.code === code && d.name === name ? i + 1 : 0).filter(Boolean);
-function choose(sp, code, name){ Object.assign(editing, {space: sp, code, name}); step('val'); checkVal(); paint(); focusVal(); }
-$('ownOk').onclick = () => { const n = $('ownName').value.trim(); if(n) choose('custom', '', n); else $('ownName').focus(); };
-$('ownName').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing){ e.preventDefault(); $('ownOk').click(); } };
-$('pChange').onclick = () => step('name');
-
 function readVal(){ // 빈칸이면 null, 잘못 적었으면 NaN
   const t = $('val').value.replace(/[,\s]/g, '').replace(/mm$/i, ''); if(!t) return null;
   if(!/^\d+$/.test(t)) return NaN; const n = Number(t); return n > 0 && n <= 30000 ? n : NaN;
 }
 function checkVal(){
-  const v = readVal(), n = $('vnote'), dup = editing?.name ? usedNos()(editing.space, editing.code, editing.name) : [];
+  const v = readVal(), n = $('vnote');
   n.classList.toggle('bad', Number.isNaN(v));
-  n.textContent = Number.isNaN(v) ? '1부터 30,000까지 소수점 없이 숫자로 적어 주세요.'
-    : dup.length ? `${dup.join('·')}번과 이름이 같습니다. 메모에 잰 위치를 적어 구분해 주세요.`
-    : v == null ? '아직 안 쟀으면 비워 두고 나중에 적어도 됩니다.' : `${fmt(v)}mm`;
+  n.textContent = Number.isNaN(v) ? '1부터 30,000까지 소수점 없이 숫자로 적어 주세요.' : v == null ? '아직 안 쟀으면 비워 두고 나중에 적어도 됩니다.' : `${fmt(v)}mm`;
 }
 $('val').oninput = checkVal;
 $('stepVal').onsubmit = e => {
   e.preventDefault(); const v = readVal(); if(Number.isNaN(v)){ $('val').focus(); return; }
   const it = {...editing, value: v, memo: $('memo').value.trim(), measuredAt: v == null ? null : (editing.value === v && editing.measuredAt) || new Date().toISOString()};
-  commit(it); shut($('dDim'));
+  delete it.fresh; commit(it); shut($('dDim'));
 };
 $('noteForm').onsubmit = e => {
   e.preventDefault(); const t = $('noteTxt').value.trim(); if(!t){ $('noteTxt').focus(); return; }
@@ -675,7 +621,6 @@ function laserValue(mm){ // 줄자 오차가 1mm를 넘으므로 1mm 단위로 �
   if(navigator.vibrate) navigator.vibrate(40);
   if(editing?.type === 'dim'){
     laser.last = null; $('val').value = String(mm); checkVal();
-    if($('stepVal').hidden) $('dDimT').textContent = `${fmt(mm)}mm를 받았습니다. 어디를 잰 치수인가요?`;
     laserUi('줄자에서 받은 값을 넣었습니다. 다시 재면 새 값으로 바뀝니다.');
   }else if(!editing){ laser.last = mm; flash(`줄자에서 ${fmt(mm)}mm를 받았습니다. 선을 그으면 넣을 수 있습니다`); }
 }
@@ -723,36 +668,35 @@ $('lzBtn').onclick = () => { if(laser.on && laser.last != null) laserValue(laser
 $('lzAll').onclick = () => laserConnect(true);
 
 /* ── 치수표 ── */
-function rowOf(no, name, val, sub, it){
+function rowOf(no, text, it){
   const li = document.createElement('li'), b = document.createElement('button'); b.className = 'row';
   const add = (c, t) => { const s = document.createElement('span'); s.className = c; s.textContent = t; b.append(s); return s; };
-  add('no', no); add('nm', name);
-  if(it.type === 'dim'){ const v = add('v' + (val == null ? ' none' : ''), val == null ? '값 없음' : fmt(val)); if(val != null){ const m = document.createElement('small'); m.textContent = 'mm'; v.append(m); } }
-  if(sub) add('sub', sub);
+  add('no', no); add('nm', text);
+  if(it.type === 'dim'){ const v = add('v' + (it.value == null ? ' none' : ''), it.value == null ? '값 없음' : fmt(it.value)); if(it.value != null){ const m = document.createElement('small'); m.textContent = 'mm'; v.append(m); } }
   b.onclick = () => edit(it); li.append(b); return li;
 }
 function refresh(){
   const d = dims(), n = notes(), miss = d.filter(i => i.value == null).length;
   $('cnt').textContent = d.length || '';
   $('tEmpty').hidden = d.length > 0; $('noteHead').hidden = !n.length; $('bUndo').disabled = !undo.length;
-  $('dimRows').replaceChildren(...d.map((i, k) => rowOf(k + 1, i.name, i.value, [spaceName(i.space), i.memo].filter(Boolean).join(' · '), i)));
-  $('noteRows').replaceChildren(...n.map(i => rowOf('', i.text, null, '', i)));
+  $('dimRows').replaceChildren(...d.map((i, k) => rowOf(k + 1, i.memo, i)));
+  $('noteRows').replaceChildren(...n.map(i => rowOf('', i.text, i)));
   $('missing').hidden = !miss; $('missing').textContent = `값을 적지 않은 치수가 ${miss}개 있습니다.`;
   $('bJpg').disabled = !items.length; $('bCsv').disabled = !items.length;
   baseHint(); paint();
 }
-const spaceName = id => id === 'custom' ? '직접 적음' : SPACES.find(s => s.id === id)?.name || '';
 function tab(t){
   pick(null); $('photo').hidden = t !== 'photo'; $('table').hidden = t !== 'table';
   $('tPhoto').setAttribute('aria-selected', t === 'photo'); $('tTable').setAttribute('aria-selected', t === 'table');
 }
 $('tPhoto').onclick = () => tab('photo'); $('tTable').onclick = () => tab('table');
-$('site').oninput = () => { site = $('site').value; keep(); };
+$('room').oninput = () => { room = $('room').value; savedJpg = savedCsv = false; $('saved').textContent = ''; paint(); keep(); };
+$('room').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing) $('room').blur(); };
 
 /* ── 저장 ── */
 const p2 = n => String(n).padStart(2, '0');
 const ymd = d => p2(d.getFullYear() % 100) + p2(d.getMonth() + 1) + p2(d.getDate());
-function fileName(kind, ext){ const s = site.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').replace(/[. ]+$/, ''); return [ymd(new Date()), s, kind].filter(Boolean).join('_') + '.' + ext; }
+function fileName(kind, ext){ const s = room.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').replace(/[. ]+$/, ''); return [ymd(new Date()), s, kind].filter(Boolean).join('_') + '.' + ext; }
 // 클로드 링크 안에서는 일반 내려받기가 막혀 있어 링크가 주는 저장 기능을 쓴다. 저장을 시작했으면 true
 const linkSave = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 const say = t => { $('saved').textContent = t; };
@@ -783,9 +727,9 @@ async function makeJpg(){
 function makeCsv(){
   const q = v => { let s = v == null ? '' : String(v); if(/^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const day = iso => { if(!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
-  const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','공간','이름','값(mm)','메모','잰 날짜','현장','사진 파일','항목 코드']];
-  dims().forEach((d, i) => rows.push([i + 1, '치수', spaceName(d.space), d.name, d.value, d.memo, day(d.measuredAt), site.trim(), pic, d.code ? d.space + '.' + d.code : '']));
-  notes().forEach(n => rows.push(['', '메모', '', '', '', n.text, '', site.trim(), pic, '']));
+  const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','방','값(mm)','메모','잰 날짜','사진 파일']];
+  dims().forEach((d, i) => rows.push([i + 1, '치수', room.trim(), d.value, d.memo, day(d.measuredAt), pic]));
+  notes().forEach(n => rows.push(['', '메모', room.trim(), '', n.text, '', pic]));
   return new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
 }
 $('bJpg').onclick = async () => {
@@ -808,11 +752,16 @@ $('bNew').onclick = () => {
 $('askNo').onclick = () => $('dAsk').close();
 $('askYes').onclick = () => { $('dAsk').close(); reset(); };
 
+// 예전 버전의 치수 이름은 메모로 옮기고, 소수 값은 반올림한다
+function fromOld({name, space, code, ...i}){
+  if(i.type !== 'dim') return i;
+  return {...i, value: i.value == null ? null : Math.round(i.value), memo: [name, i.memo].filter(Boolean).join(' · ')};
+}
 (async () => {
   await openDb();
   const [b, d] = await Promise.all([get('photo'), get('data')]);
   if(b && d) try{
-    img = await loadBlob(b); photoBlob = b; items = (d.items || []).map(i => i.value == null ? i : {...i, value: Math.round(i.value)}); site = d.site || ''; savedJpg = !!d.savedJpg; savedCsv = !!d.savedCsv; $('site').value = site; openWork(); return;
+    img = await loadBlob(b); photoBlob = b; items = (d.items || []).map(fromOld); room = d.room ?? d.site ?? ''; savedJpg = !!d.savedJpg; savedCsv = !!d.savedCsv; $('room').value = room; openWork(); return;
   }catch(e){ img = null; }
   $('start').hidden = false;
 })();
