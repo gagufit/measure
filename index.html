@@ -100,6 +100,30 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #hzBtn.on{opacity:1}
 #hzBtn.on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
 
+/* 남은 치수 */
+#need{display:flex;align-items:center;gap:8px;flex:none;padding:8px 0 8px 12px;border-bottom:1px solid var(--line)}
+#need>button,#needGo button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap}
+#needAll{border:1px solid var(--edge)}
+#needAll.left{color:var(--warn)}
+#needAll.done{color:var(--good)}
+#needGo{display:flex;gap:8px;flex:1;overflow-x:auto;padding-right:12px;scrollbar-width:none}
+#needGo::-webkit-scrollbar{display:none}
+#needGo button{background:var(--soft);border:2px solid transparent}
+#needGo button.next{border-color:var(--ink)}
+#needGo button.want{background:var(--tape);color:var(--ont);border-color:var(--tape)}
+#needGo p{align-self:center;font-size:14px;color:var(--mute)}
+.pickset{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 20px}
+.pickset button{min-height:44px;padding:4px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;border:2px solid transparent}
+.pickset button[aria-pressed=true]{background:var(--tape);color:var(--ont)}
+#dNeed h3{font-size:14px;font-weight:600;color:var(--mute)}
+.needrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line)}
+.needrow span{color:var(--warn);font-size:15px}
+.needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.grid small em{font-style:normal;color:var(--warn)}
+#dDim .two2{display:flex;gap:8px}
+#dDim .two2>*{flex:1 1 0;width:0}
+select{font:inherit;color:inherit;min-height:52px;padding:8px;border:1px solid var(--edge);border-radius:10px;background:var(--bg)}
+
 /* 치수표 */
 #table{flex:1;overflow-y:auto;min-height:0;padding:0 16px max(32px,env(safe-area-inset-bottom))}
 #table>div{max-width:560px;margin:0 auto}
@@ -210,6 +234,7 @@ dialog h2{font-size:18px;line-height:1.35}
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
     <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 안방)"><button id="bStyle">모양</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기">돌리기</button></div>
+    <div id="need"><button id="needAll"></button><div id="needGo" role="group" aria-label="남은 치수"></div></div>
     <div id="stage">
       <canvas id="cv" aria-label="치수를 적는 사진. 적은 내용은 치수표 탭에서도 고칠 수 있습니다."></canvas>
       <div id="hint" aria-live="polite"><span></span></div>
@@ -260,7 +285,7 @@ dialog h2{font-size:18px;line-height:1.35}
         <button type="button" class="all" id="lzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
         <p class="note" id="lzMsg" role="status"></p>
       </div>
-      <input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 창문 폭)">
+      <div class="two2"><select id="vneed" aria-label="치수 이름"></select><input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모"></div>
       <div class="acts2"><button class="btn main" id="dSave">적기</button></div>
     </form>
   </div>
@@ -279,6 +304,15 @@ dialog h2{font-size:18px;line-height:1.35}
   <div class="sbody">
     <div id="opts"></div>
     <div class="acts2"><button class="btn" id="styleAll"></button></div>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="dNeed" aria-labelledby="dNeedT">
+  <div class="shead"><h2 id="dNeedT" tabindex="-1" autofocus>빠진 치수 확인</h2><button class="txt" id="needOff">닫기</button></div>
+  <div class="sbody">
+    <h3>공간</h3><div class="pickset" id="needKind" role="group" aria-label="공간"></div>
+    <div id="needMore"><h3>현장에 있는 것</h3><div class="pickset" id="needExtra" role="group" aria-label="현장에 있는 것"></div>
+    <h3>재야 할 치수</h3><div id="needRows"></div></div>
   </div>
 </dialog>
 
@@ -442,7 +476,7 @@ function setSize(n){ size = SIZES[n] ? n : 1; paint(); }
 $('fCam').onchange = $('fGal').onchange = onFile;
 $('bCam').onclick = () => $('fCam').click();
 $('bGal').onclick = () => $('fGal').click();
-$('bPrac').onclick = async () => { const id = await addSite('연습 현장'); if(id) go(`#/${id}/${await addPhoto('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PRACTICE), id)}`); };
+$('bPrac').onclick = async () => { const id = await addSite('연습 현장'); if(!id) return; const p = await addPhoto('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PRACTICE), id); history.pushState({in: 1}, '', '#/' + id); go(`#/${id}/${p}`); }; // 뒤로 가면 사진 목록이 나오게 그 자리를 먼저 남긴다
 
 const PRACTICE = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
 <rect width="1600" height="1200" fill="#d9d5cd"/>
@@ -601,13 +635,14 @@ function hint(msg){ clearTimeout(hintT); $('hint').firstElementChild.textContent
 function baseHint(){
   if(styling) return hint('');
   const it = items.find(i => i.id === sel);
-  if(it) return hint(it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '한 번 더 누르면 고치고, 숫자를 끌면 옮깁니다');
+  if(it) return hint((it.need ? needName(it.need) + ': ' : '') + (it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '한 번 더 누르면 고치고, 숫자를 끌면 옮깁니다'));
   if(mode === 'note') return hint('메모를 넣을 곳을 누르세요');
+  if(want) return hint(`'${needName(want)}'의 한쪽 끝에서 다른 쪽 끝까지 끄세요`);
   hint(dims().length ? '' : '잰 곳의 한쪽 끝에서 다른 쪽 끝까지 손가락으로 끄세요');
 }
 function flash(msg){ hint(msg); hintT = setTimeout(baseHint, 2500); }
 
-function setMode(m){ mode = m; $('mDim').setAttribute('aria-pressed', m === 'dim'); $('mNote').setAttribute('aria-pressed', m === 'note'); baseHint(); }
+function setMode(m){ mode = m; if(m === 'note' && want){ want = null; drawNeed(); } $('mDim').setAttribute('aria-pressed', m === 'dim'); $('mNote').setAttribute('aria-pressed', m === 'note'); baseHint(); }
 $('mDim').onclick = () => setMode('dim'); $('mNote').onclick = () => setMode('note');
 function pick(id){ sel = id; if(laser.into !== id) laser.into = null; $('sEdit').textContent = id && items.find(i => i.id === id)?.value === null ? '치수 적기' : '고치기'; $('barTools').hidden = !!id; $('barSel').hidden = !id; baseHint(); paint(); }
 $('sOff').onclick = () => pick(null);
@@ -703,7 +738,7 @@ function up(e){
   if(a.kind === 'new'){
     const R = rect(), s = Math.hypot((pending.bx - pending.ax) * R.w, (pending.by - pending.ay) * R.h);
     if(s < 16){ pending = null; flash('선이 너무 짧습니다. 조금 더 길게 끌어 주세요'); } else { // 선만 놓고 골라 둔다. 한 번 더 누르면 값을 적는다
-      const {fresh, ...it} = pending; pending = null; change(() => { items.push(it); }); pick(it.id);
+      const {fresh, ...it} = pending, need = guessNeed(it); pending = null; if(need) it.need = need; change(() => { items.push(it); }); pick(it.id);
     }
   }else if(a.kind === 'end' && !a.moved) edit(a.it);
   else if(a.undo && a.kind !== 'wait'){
@@ -735,7 +770,7 @@ function edit(it, fresh){
   isNew = !!fresh; editing = {...it};
   pending = editing;
   if(it.type === 'note'){ $('noteTxt').value = it.text; $('nSave').textContent = fresh ? '적기' : '고치기'; showSheet($('dNote'), it); $('noteTxt').focus(); return; }
-  $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; $('dSave').textContent = it.value == null ? '적기' : '고치기';
+  $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기';
   laserUi(); showSheet($('dDim'), it); focusVal();
 }
 /* 모양 창: 고른 것이 있으면 그것을 바꾸고, 없으면 앞으로 새로 그릴 것의 모양을 바꾼다 */
@@ -786,6 +821,7 @@ for(const [id, c] of [['adjM', '-'], ['adjP', '+']]){ $(id).onpointerdown = e =>
 $('stepVal').onsubmit = e => {
   e.preventDefault(); const r = readVal();
   const it = {...editing, ...r, memo: $('memo').value.trim(), measuredAt: r.value == null ? null : (editing.value === r.value && editing.measuredAt) || new Date().toISOString()};
+  if(!$('vneed').hidden){ it.need = $('vneed').value; if(!it.need) delete it.need; }
   commit(it); shut($('dDim'));
 };
 $('noteTxt').oninput = () => { if(editing) editing.text = $('noteTxt').value; paint(); }; // 적는 대로 사진 위에 보여 준다
@@ -901,6 +937,88 @@ $('lzBtn').onclick = () => { if(laser.on && laser.last != null) laserValue(laser
 $('hzBtn').onclick = () => laserConnect(false); $('hzAll').onclick = () => laserConnect(true);
 $('lzAll').onclick = () => laserConnect(true);
 
+/* ── 빠진 치수 확인. 공간마다 꼭 재야 하는 치수와 잰 것을 견준다 (AI 없음) ──
+   [코드, 이름, 방향]. 방향은 w 가로, h 세로, d 비스듬(깊이), x 세로만 아니면 됨. 코드는 나중에 3D·견적·CAD가 값을 찾는 열쇠라 바꾸지 않는다 */
+const FRONT = [['front_wall_w','정면 벽 폭','w'], ['ceiling_h_l','천장 높이 왼쪽','h'], ['ceiling_h_r','천장 높이 오른쪽','h']];
+const SPOT = [['space_w_top','폭 위','w'], ['space_w_bottom','폭 아래','w'], ['space_h_l','높이 왼쪽','h'], ['space_h_r','높이 오른쪽','h'], ['space_d','깊이','d']];
+const KINDS = {
+  kitchen_i: ['ㅡ자 주방', FRONT], kitchen_l: ['ㄱ자 주방', [...FRONT, ['side_wall_w','옆벽 폭','x']]], kitchen_u: ['ㄷ자 주방', [...FRONT, ['left_wall_w','왼쪽 벽 폭','x'], ['right_wall_w','오른쪽 벽 폭','x']]],
+  closet: ['붙박이장', SPOT], shoe: ['신발장', SPOT]
+};
+const EXTRAS = {
+  window: ['창문', [['window_w','창문 폭','w'], ['window_h','창문 높이','h'], ['window_from_floor','바닥에서 창문까지','h'], ['window_from_wall','벽에서 창문까지','w']]],
+  water: ['수도', [['water_from_wall','벽에서 수도까지','w'], ['water_from_floor','바닥에서 수도까지','h']]],
+  drain: ['배수구', [['drain_from_wall','벽에서 배수구까지','w']]],
+  gas: ['가스', [['gas_from_wall','벽에서 가스까지','w'], ['gas_from_floor','바닥에서 가스까지','h']]],
+  vent: ['배기구', [['vent_from_wall','벽에서 배기구까지','w'], ['vent_from_floor','바닥에서 배기구까지','h']]],
+  outlet: ['콘센트', [['outlet_from_wall','벽에서 콘센트까지','w'], ['outlet_from_floor','바닥에서 콘센트까지','h']]],
+  column: ['기둥', [['column_w','기둥 폭','w'], ['column_d','기둥 깊이','d']]],
+  beam: ['보', [['beam_h','보 높이','h'], ['beam_d','보 깊이','d']]],
+  crown: ['천장 몰딩', [['crown_h','천장 몰딩 높이','h']]],
+  base: ['걸레받이', [['baseboard_h','걸레받이 높이','h']]],
+  door: ['문', [['door_from_wall','벽에서 문까지','w']]],
+  panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], ['panel_from_wall','벽에서 분전함까지','w'], ['panel_from_floor','바닥에서 분전함까지','h']]],
+  fridge: ['냉장고 자리', [['fridge_w','냉장고 자리 폭','w'], ['fridge_h','냉장고 자리 높이','h'], ['fridge_d','냉장고 자리 깊이','d']]]
+};
+const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).map(n => [n[0], n])), needName = c => NEED.get(c)?.[1] || '';
+let sibs = [], want = null; // sibs: 같은 현장의 다른 사진, want: 눌러서 고른 재야 할 치수
+const sameRoom = (list, r) => r.trim() ? list.filter(x => x.room.trim() === r.trim()) : []; // 방 이름이 같으면 한 방으로 보고 잰 치수를 합친다
+const needList = plan => KINDS[plan?.kind] ? [...KINDS[plan.kind][1], ...Object.keys(EXTRAS).filter(k => plan.extra?.includes(k)).flatMap(k => EXTRAS[k][1])] : [];
+const needLeft = (plan, its) => needList(plan).filter(([c]) => !its.some(i => i.need === c && i.value != null));
+const planNow = () => shot?.plan || sameRoom(sibs, room).find(x => x.plan)?.plan;
+const roomItems = () => [...items, ...sameRoom(sibs, room).flatMap(x => x.items)];
+async function loadSibs(n){ const l = await shotsOf(site.id); if(n !== turnNo || !shot) return; sibs = l.filter(x => x.id !== shot.id); drawNeed(); refresh(); }
+function setPlan(plan){ // 같은 방의 다른 사진에도 함께 적어 둔다
+  shot.plan = plan; const ms = sameRoom(sibs, room).filter(x => JSON.stringify(x.plan) !== JSON.stringify(plan)); for(const x of ms) x.plan = plan;
+  if(ms.length) write(ms.map(x => ['shots', x.id, {...x}]));
+  want = null; keep(); refresh();
+}
+function joinRoom(){ // 방 이름을 다 적으면 그 방에서 정해 둔 것을 따른다
+  const p = sameRoom(sibs, room).find(x => x.plan)?.plan, me = shot?.plan; if(!p && !me) return;
+  setPlan(p ? {kind: p.kind, extra: [...new Set([...p.extra, ...(me?.extra || [])])]} : me);
+}
+// 아직 선도 긋지 않은 치수만 다음 차례로 본다
+const needOpen = () => { const its = roomItems(); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c)); };
+function guessNeed(it){ // 새로 그은 선이 어느 치수인지 정한다. 눌러 둔 것이 먼저이고, 없으면 선의 방향으로 고른다
+  if(want){ const c = want; want = null; return c; }
+  const R = rect(), dx = Math.abs(it.bx - it.ax) * R.w, dy = Math.abs(it.by - it.ay) * R.h, open = needOpen(), by = (...ds) => open.find(n => ds.includes(n[2]))?.[0], flat = () => by('w', 'x');
+  return dy <= dx * .36 ? flat() : dx <= dy * .36 ? by('h') : by('d', 'x') || (dx > dy ? flat() : by('h'));
+}
+function drawNeed(){
+  const plan = planNow(), on = needList(plan).length > 0, left = needLeft(plan, roomItems()), next = needOpen()[0]?.[0], a = $('needAll');
+  a.textContent = !on ? '빠진 치수 확인 켜기' : left.length ? `남은 치수 ${left.length}` : '다 쟀습니다'; a.className = !on ? '' : left.length ? 'left' : 'done';
+  if(want && !left.some(n => n[0] === want)) want = null;
+  const keepX = $('needGo').scrollLeft;
+  $('needGo').replaceChildren(...left.map(([c, name]) => { const b = document.createElement('button'); b.textContent = name; b.className = c === want ? 'want' : !want && c === next ? 'next' : ''; b.setAttribute('aria-pressed', c === want); b.onclick = () => goNeed(c); return b; }));
+  $('needGo').scrollLeft = keepX;
+}
+function goNeed(c){
+  const cur = items.find(i => i.id === sel), line = items.find(i => i.need === c && i.value == null);
+  if(line && line !== cur) return pick(line.id);                       // 선은 있는데 값이 없으면 그 선을 골라 준다
+  if(cur?.type === 'dim' && cur.value == null){ if(cur.need !== c) change(() => { items = items.map(i => i.id === cur.id ? {...i, need: c} : i); }); return; } // 방금 그은 선의 이름을 바꾼다
+  want = want === c ? null : c; setMode('dim'); pick(null); drawNeed();
+}
+function fillNeed(){
+  const plan = planNow() || {kind: '', extra: []}, its = roomItems();
+  const btn = (text, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); fillNeed(); }; return b; };
+  $('needKind').replaceChildren(...Object.entries(KINDS).map(([k, [n]]) => btn(n, plan.kind === k, () => setPlan({...plan, kind: k}))), btn('확인 안 함', !plan.kind, () => setPlan({...plan, kind: ''})));
+  $('needMore').hidden = !plan.kind;
+  $('needExtra').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => btn(n, plan.extra.includes(k), () => setPlan({...plan, extra: plan.extra.includes(k) ? plan.extra.filter(x => x !== k) : [...plan.extra, k]}))));
+  $('needRows').replaceChildren(...needList(plan).map(([c, n]) => {
+    const it = its.find(i => i.need === c && i.value != null), b = document.createElement('button'), t = document.createElement('b'), v = document.createElement('span');
+    b.className = 'needrow' + (it ? ' ok' : ''); t.textContent = n; v.textContent = it ? label(it) : its.some(i => i.need === c) ? '값 없음' : '안 잼'; b.append(t, v); b.disabled = !!it;
+    b.onclick = () => { $('dNeed').close(); if(want !== c) goNeed(c); }; return b;
+  }));
+}
+$('needAll').onclick = () => { pick(null); fillNeed(); $('dNeed').showModal(); };
+$('needOff').onclick = () => $('dNeed').close();
+function fillNames(it){ // 값 적는 창의 치수 이름. 확인을 켠 방에서만 보인다
+  const list = needList(planNow()), box = $('vneed'); box.hidden = !list.length; if(!list.length) return;
+  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
+  if(it.need && !list.some(n => n[0] === it.need)) list.push(NEED.get(it.need) || [it.need, it.need]);
+  box.replaceChildren(opt('', '이름 없음'), ...list.map(n => opt(n[0], n[1]))); box.value = it.need || '';
+}
+
 /* ── 치수표 ── */
 function rowOf(no, text, it){
   const li = document.createElement('li'), b = document.createElement('button'); b.className = 'row';
@@ -914,18 +1032,19 @@ function refresh(){
   const d = dims(), n = notes(), miss = d.filter(i => i.value == null).length;
   $('cnt').textContent = d.length || '';
   $('tEmpty').hidden = d.length > 0; $('noteHead').hidden = !n.length; $('bUndo').disabled = !undo.length;
-  $('dimRows').replaceChildren(...d.map((i, k) => rowOf(k + 1, i.memo, i)));
+  $('dimRows').replaceChildren(...d.map((i, k) => rowOf(k + 1, [needName(i.need), i.memo].filter(Boolean).join(' · '), i)));
   $('noteRows').replaceChildren(...n.map(i => rowOf('', i.text, i)));
   $('missing').hidden = !miss; $('missing').textContent = `값을 적지 않은 치수가 ${miss}개 있습니다.`;
   $('bJpg').disabled = !items.length; $('bCsv').disabled = !items.length;
-  baseHint(); paint();
+  drawNeed(); baseHint(); paint();
 }
 function tab(t){
   pick(null); $('photo').hidden = t !== 'photo'; $('table').hidden = t !== 'table';
   $('tPhoto').setAttribute('aria-selected', t === 'photo'); $('tTable').setAttribute('aria-selected', t === 'table');
 }
 $('tPhoto').onclick = () => tab('photo'); $('tTable').onclick = () => tab('table');
-$('room').oninput = () => { room = $('room').value; $('saved').textContent = ''; paint(); keep(); };
+$('room').oninput = () => { room = $('room').value; $('saved').textContent = ''; drawNeed(); paint(); keep(); };
+$('room').onchange = joinRoom;
 $('room').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing) $('room').blur(); };
 
 /* ── 저장 ── */
@@ -964,9 +1083,9 @@ async function makeJpg(S = now()){
 function makeCsv(){
   const q = v => { let s = v == null ? '' : String(v); if(typeof v !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const day = iso => { if(!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
-  const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','현장','방','잰 값(mm)','마감재(mm)','메모','잰 날짜','사진 파일']];
-  dims().forEach((d, i) => rows.push([i + 1, '치수', site.name, room.trim(), d.value, /^[+-]\d+$/.test(d.adj) ? Number(d.adj) : d.adj, d.memo, day(d.measuredAt), pic]));
-  notes().forEach(n => rows.push(['', '메모', site.name, room.trim(), '', '', n.text, '', pic]));
+  const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','현장','방','치수 이름','잰 값(mm)','마감재(mm)','메모','잰 날짜','사진 파일','항목 코드']];
+  dims().forEach((d, i) => rows.push([i + 1, '치수', site.name, room.trim(), needName(d.need), d.value, /^[+-]\d+$/.test(d.adj) ? Number(d.adj) : d.adj, d.memo, day(d.measuredAt), pic, d.need || '']));
+  notes().forEach(n => rows.push(['', '메모', site.name, room.trim(), '', '', '', n.text, '', pic, '']));
   return new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
 }
 $('bJpg').onclick = async () => {
@@ -988,8 +1107,8 @@ async function route(){
   const st = s && (site?.id === s ? site : await get('sites', s)), sh = st && p && (saving.get(p)?.rec || await get('shots', p));
   const i = sh && sh.site === s ? await photoOf(p) : null;
   if(n !== turnNo) return;
-  cancelAct(); undo = []; sel = pending = null;
-  if(i){ site = st; shot = sh; img = i; last = {id: p, img}; items = sh.items; room = $('room').value = sh.room; $('saved').textContent = ''; return openWork(); }
+  cancelAct(); undo = []; sel = pending = want = null; sibs = [];
+  if(i){ site = st; shot = sh; img = i; last = {id: p, img}; items = sh.items; room = $('room').value = sh.room; $('saved').textContent = ''; openWork(); return loadSibs(n); }
   img = shot = null; items = []; room = ''; await allSaved(); if(n !== turnNo) return;
   if(st) await openSite(st, n); else await openHome(n);
 }
@@ -1043,7 +1162,9 @@ async function openSite(s, n){
   site = s; clearPics(); siteErr('');
   const pics = shots.map(x => picture(x.thumb));
   $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => picking ? togglePick(x.id) : go(`#/${s.id}/${x.id}`))));
-  [...$('shotGrid').querySelectorAll('button')].forEach((b, k) => { const t = document.createElement('span'); t.className = 'tick'; t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; b.dataset.id = shots[k].id; b.append(t); });
+  [...$('shotGrid').querySelectorAll('button')].forEach((b, k) => { const t = document.createElement('span'); t.className = 'tick'; t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; b.dataset.id = shots[k].id; b.append(t);
+    const x = shots[k], mates = sameRoom(shots, x.room), plan = x.plan || mates.find(y => y.plan)?.plan, left = needLeft(plan, mates.length ? mates.flatMap(y => y.items) : x.items).length;
+    if(needList(plan).length){ const m = document.createElement(left ? 'em' : 'span'); m.textContent = left ? ` · ${left}곳 남음` : ' · 다 잼'; b.querySelector('small').append(m); } });
   setPicking(null);
   $('siteEmpty').hidden = shots.length > 0; $('bShare').disabled = !shots.length;
   const y = scrolled.id === s.id ? scrolled.y : 0; show('site'); $('siteScroll').scrollTop = y;
