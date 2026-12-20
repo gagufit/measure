@@ -525,12 +525,12 @@ function wrap(g, text, max){
   return lines;
 }
 // 선 가운데에 값만 놓고, 메모가 있으면 그 위에 작게 놓는다
-function dimShape(g, it, R, u){
+function dimShape(g, it, R, u, plan = planNow()){
   const a = at(R, it.ax, it.ay), b = at(R, it.bx, it.by), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const st = look(it), s = {a, b, len, st, col: COLORS[st.color] || COLORS.red, nx: -(b[1] - a[1]) / len, ny: (b[0] - a[0]) / len};
   if(it.fresh) return s; // 아직 적기 전인 선
   s.v = label(it);
-  g.font = `600 ${12 * u}px ${FONT}`; s.lines = it.memo ? wrap(g, it.memo, 130 * u) : [];
+  g.font = `600 ${12 * u}px ${FONT}`; const over = [tagOf(it, plan), it.memo].filter(Boolean).join(' · '); s.lines = over ? wrap(g, over, 130 * u) : []; // 숫자 위에 쓰는 작은 글자: 창문 번호와 메모
   const wm = Math.max(0, ...s.lines.map(l => g.measureText(l).width));
   g.font = `700 ${16 * u}px ${FONT}`; const wv = g.measureText(s.v).width + 10 * u, hv = 21 * u, hm = s.lines.length * 15 * u;
   const w = Math.max(wm + 6 * u, wv), h = hv + hm, vert = Math.abs(s.nx) > .5;
@@ -596,13 +596,13 @@ function drawSpot(g, [x, y]){ // 글을 적기 전에 누른 자리를 보여 �
   g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 6; ring(); g.strokeStyle = PICK; g.lineWidth = 3; ring();
   g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = PICK; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
 }
-const now = () => ({img, items, room});
-function drawAll(g, R, u, live, {img, items, room} = now()){
+const now = () => ({img, items, room, plan: planNow()});
+function drawAll(g, R, u, live, {img, items, room, plan} = now()){
   g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u, room);
   // 새로 긋거나 고치는 중인 것은 목록의 원래 것 대신 보여 준다
   const list = live && pending ? items.filter(i => i.id !== pending.id).concat(pending) : items;
   // 다른 선이 숫자를 가리지 않게 선을 모두 그린 다음 숫자를 쓴다
-  const ds = list.filter(i => i.type === 'dim').map(i => [dimShape(g, i, R, u), live && !styling && (i.id === sel || i === pending)]);
+  const ds = list.filter(i => i.type === 'dim').map(i => [dimShape(g, i, R, u, plan), live && !styling && (i.id === sel || i === pending)]);
   for(const [d, on] of ds) drawLine(g, d, R, u, on);
   for(const [d, on] of ds) drawValue(g, d, u, on);
   for(const i of list) if(i.type === 'note'){ if(i.text.trim()) drawNote(g, i, R, u, live && !styling && (i.id === sel || i === pending)); else if(i === pending) drawSpot(g, at(R, i.x, i.y)); }
@@ -970,16 +970,21 @@ const EXTRAS = {
 const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).map(n => [n[0], n]));
 // 같은 것이 여러 개면 plan.extra에 그 수만큼 들어 있다. 둘째부터는 코드 끝에 _2, _3이 붙고 이름은 '창문 2 폭'이 된다
 const countOf = (plan, k) => plan?.extra?.filter(x => x === k).length || 0;
+const GROUP = new Map(Object.entries(EXTRAS).flatMap(([k, [, list]]) => list.map(n => [n[0], k])));
+function tagOf(it, plan){ // 사진에 쓰는 번호. 같은 것이 2개 이상일 때만 '창문 1'처럼 쓴다
+  const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(it.need || ''), k = GROUP.get(b); return k && (no || countOf(plan, k) > 1) ? `${EXTRAS[k][0]} ${no || 1}` : '';
+}
 const needName = c => { if(!c) return ''; const n = needList(planNow()).find(x => x[0] === c); if(n) return n[1]; const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(c); return (NEED.get(b)?.[1] || b) + (no ? ` (${no}번째)` : ''); };
 let sibs = [], want = null; // sibs: 같은 현장의 다른 사진, want: 눌러서 고른 재야 할 치수
 const sameRoom = (list, r) => r.trim() ? list.filter(x => x.room.trim() === r.trim()) : []; // 방 이름이 같으면 한 방으로 보고 잰 치수를 합친다
 const needList = plan => KINDS[plan?.kind] ? [...KINDS[plan.kind][1], ...Object.entries(EXTRAS).flatMap(([k, [name, list]]) => { const m = countOf(plan, k); return Array.from({length: m}, (_, i) => list.map(([c, n, d]) => [i ? `${c}_${i + 1}` : c, m > 1 ? n.replace(name, `${name} ${i + 1}`) : n, d])).flat(); })] : [];
 const needLeft = (plan, its) => needList(plan).filter(([c]) => !its.some(i => i.need === c && i.value != null));
+const planIn = (list, x) => x.plan || sameRoom(list, x.room).find(y => y.plan)?.plan; // 사진 x에 정해 둔 것. 없으면 같은 방의 것
 const planNow = () => shot?.plan || sameRoom(sibs, room).find(x => x.plan)?.plan;
 const roomItems = () => [...items, ...sameRoom(sibs, room).flatMap(x => x.items)];
 async function loadSibs(n){ const l = await shotsOf(site.id); if(n !== turnNo || !shot) return; sibs = l.filter(x => x.id !== shot.id); drawNeed(); refresh(); }
 function setPlan(plan){ // 같은 방의 다른 사진에도 함께 적어 둔다
-  shot.plan = plan; const ms = sameRoom(sibs, room).filter(x => JSON.stringify(x.plan) !== JSON.stringify(plan)); for(const x of ms) x.plan = plan;
+  shot.plan = plan; const ms = sameRoom(sibs, room).filter(x => JSON.stringify(x.plan) !== JSON.stringify(plan)); for(const x of ms) Object.assign(x, {plan, thumb: null}); // 작은 사진의 번호도 다시 그리게 한다
   if(ms.length) write(ms.map(x => ['shots', x.id, {...x}]));
   want = null; keep(); refresh();
 }
@@ -1181,7 +1186,7 @@ async function openSite(s, n){
   const pics = shots.map(x => picture(x.thumb));
   $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => picking ? togglePick(x.id) : go(`#/${s.id}/${x.id}`))));
   [...$('shotGrid').querySelectorAll('button')].forEach((b, k) => { const t = document.createElement('span'); t.className = 'tick'; t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; b.dataset.id = shots[k].id; b.append(t);
-    const x = shots[k], mates = sameRoom(shots, x.room), plan = x.plan || mates.find(y => y.plan)?.plan, left = needLeft(plan, mates.length ? mates.flatMap(y => y.items) : x.items).length;
+    const x = shots[k], mates = sameRoom(shots, x.room), plan = planIn(shots, x), left = needLeft(plan, mates.length ? mates.flatMap(y => y.items) : x.items).length;
     if(needList(plan).length){ const m = document.createElement(left ? 'em' : 'span'); m.textContent = left ? ` · ${left}곳 남음` : ' · 다 잼'; b.querySelector('small').append(m); } });
   setPicking(null);
   $('siteEmpty').hidden = shots.length > 0; $('bShare').disabled = !shots.length;
@@ -1189,7 +1194,7 @@ async function openSite(s, n){
   for(const [k, x] of shots.entries()) if(!x.thumb){ // 새로 넣었거나 고친 사진만 작은 사진을 다시 만든다
     const i = await photoOf(x.id); if(n !== turnNo) return; if(!i) continue;
     const z = 480 / Math.max(i.naturalWidth, i.naturalHeight), c = document.createElement('canvas'), w = c.width = Math.round(i.naturalWidth * z), h = c.height = Math.round(i.naturalHeight * z);
-    drawAll(c.getContext('2d'), {x:0, y:0, w, h}, unit(w, h), false, {img: i, items: x.items, room: x.room});
+    drawAll(c.getContext('2d'), {x:0, y:0, w, h}, unit(w, h), false, {img: i, items: x.items, room: x.room, plan: planIn(shots, x)});
     const thumb = await toBlob(c, 'image/jpeg', .85), now = await get('shots', x.id); if(n !== turnNo) return;
     setPic(pics[k], thumb); if(now?.at === x.at) write([['shots', x.id, {...now, thumb}]]);
   }
@@ -1230,7 +1235,7 @@ async function share(only){ // only: 고른 사진의 id 모음. 없으면 현�
     for(const [k, x] of shots.entries()){
       p.textContent = `사진을 준비하고 있습니다 (${k + 1}/${shots.length})`;
       const i = await photoOf(x.id); if(stop()) return; if(!i) throw 0;
-      const b = await makeJpg({img: i, items: x.items, room: x.room}); if(stop()) return;
+      const b = await makeJpg({img: i, items: x.items, room: x.room, plan: planIn(shots, x)}); if(stop()) return;
       shareFiles.push(new File([b], fileName(p2(k + 1), 'jpg', x.room), {type: 'image/jpeg'}));
     }
   }catch(e){ if(!stop()) p.textContent = '사진을 준비하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.'; return; }
