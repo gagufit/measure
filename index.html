@@ -126,12 +126,12 @@ dialog h2{font-size:18px;line-height:1.35}
 .opt button[aria-pressed=true]{border-color:var(--acc)}
 .opt i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(128,128,128,.6)}
 .opt svg{width:44px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
-.adj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.adj{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
 .adj button{min-height:48px;border-radius:10px;background:var(--soft);font-weight:600}
-.vnote{font-size:14px;color:var(--mute);min-height:21px;margin:6px 0 10px}
-.vnote.bad{color:var(--warn)}
 #lz{display:grid;gap:4px;margin-bottom:10px}
-#lz .all{min-height:44px;color:var(--acc);font-weight:600;font-size:14px}
+#hz{flex:none;padding:0 16px}
+#hzMsg:not(:empty){padding:10px 0}
+#lz .all,#hz .all{min-height:44px;color:var(--acc);font-weight:600;font-size:14px}
 .acts2{display:flex;gap:8px;margin-top:12px}.acts2 .btn{flex:1}
 </style>
 </head>
@@ -148,7 +148,11 @@ dialog h2{font-size:18px;line-height:1.35}
     <p class="warn" id="homeErr" role="alert"></p>
     <p class="fine">현장과 사진은 이 휴대폰의 브라우저에만 저장됩니다. 브라우저에서 사이트 데이터를 지우면 함께 사라지니, 실측이 끝나면 사진을 보내거나 저장해 두세요.</p>
   </div>
-  <div class="bar"><button class="btn main" id="bSite">새 현장</button></div>
+  <div id="hz" hidden>
+    <p class="note" id="hzMsg" role="status"></p>
+    <button class="all" id="hzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
+  </div>
+  <div class="bar"><button class="btn main" id="bSite">새 현장</button><button class="btn" id="hzBtn" hidden></button></div>
 </main>
 
 <main id="site" hidden>
@@ -220,12 +224,11 @@ dialog h2{font-size:18px;line-height:1.35}
   <div class="shead"><h2 id="dDimT" tabindex="-1" autofocus>잰 값을 적으세요</h2><button class="txt" id="dCancel">취소</button></div>
   <div class="sbody">
     <form id="stepVal">
-      <div class="val"><input type="text" id="val" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="줄자로 잰 값, mm" aria-describedby="vnote" placeholder="줄자로 잰 값"><span>mm</span></div>
+      <div class="val"><input type="text" id="val" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="줄자로 잰 값, mm" maxlength="30" placeholder="줄자로 잰 값"><span>mm</span></div>
       <div class="adj" role="group" aria-label="마감재">
         <button type="button" id="adjM">- 빼기</button>
         <button type="button" id="adjP">+ 더하기</button>
       </div>
-      <p class="vnote" id="vnote" aria-live="polite"></p>
       <div id="lz" hidden>
         <button type="button" class="btn" id="lzBtn"></button>
         <button type="button" class="all" id="lzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
@@ -521,6 +524,11 @@ function drawRoom(g, R, u, room){ // 방 이름은 사진 왼쪽 아래에
   roundRect(g, x, y, w, h, 5 * u); g.fillStyle = INK; g.fill();
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x + 9 * u, y + 19.5 * u);
 }
+function drawSpot(g, [x, y]){ // 글을 적기 전에 누른 자리를 보여 주는 표시
+  const ring = () => { g.beginPath(); g.arc(x, y, 14, 0, 7); for(const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ g.moveTo(x + a * 9, y + b * 9); g.lineTo(x + a * 22, y + b * 22); } g.stroke(); };
+  g.lineCap = 'round'; g.strokeStyle = '#fff'; g.lineWidth = 6; ring(); g.strokeStyle = PICK; g.lineWidth = 3; ring();
+  g.beginPath(); g.arc(x, y, 4, 0, 7); g.fillStyle = PICK; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.stroke();
+}
 const now = () => ({img, items, room});
 function drawAll(g, R, u, live, {img, items, room} = now()){
   g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u, room);
@@ -530,7 +538,7 @@ function drawAll(g, R, u, live, {img, items, room} = now()){
   const ds = list.filter(i => i.type === 'dim').map(i => [dimShape(g, i, R, u), live && !styling && (i.id === sel || i === pending)]);
   for(const [d, on] of ds) drawLine(g, d, R, u, on);
   for(const [d, on] of ds) drawValue(g, d, u, on);
-  for(const i of list) if(i.type === 'note' && i.text) drawNote(g, i, R, u, live && !styling && i.id === sel);
+  for(const i of list) if(i.type === 'note'){ if(i.text.trim()) drawNote(g, i, R, u, live && !styling && (i.id === sel || i === pending)); else if(i === pending) drawSpot(g, at(R, i.x, i.y)); }
 }
 
 /* ── 화면 ── */
@@ -559,14 +567,15 @@ function paintNow(){
 new ResizeObserver(() => {
   const b = $('stage').getBoundingClientRect(); if(!b.width) return;
   W = b.width; H = b.height; const d = Math.min(3, devicePixelRatio || 1);
-  cv.width = Math.round(W * d); cv.height = Math.round(H * d); paintNow();
+  cv.width = Math.round(W * d); cv.height = Math.round(H * d); relift(); paintNow();
 }).observe($('stage'));
 
 let hintT = 0;
 function hint(msg){ clearTimeout(hintT); $('hint').firstElementChild.textContent = msg; $('hint').hidden = !msg; }
 function baseHint(){
   if(styling) return hint('');
-  if(sel) return hint(items.find(i => i.id === sel)?.type === 'dim' ? '숫자를 끌면 통째로, 동그라미를 끌면 끝만 옮깁니다' : '글을 끌면 위치가 바뀝니다');
+  const it = items.find(i => i.id === sel);
+  if(it) return hint(it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '한 번 더 누르면 고치고, 숫자를 끌면 옮깁니다');
   if(mode === 'note') return hint('메모를 넣을 곳을 누르세요');
   hint(dims().length ? '' : '잰 곳의 한쪽 끝에서 다른 쪽 끝까지 손가락으로 끄세요');
 }
@@ -574,7 +583,7 @@ function flash(msg){ hint(msg); hintT = setTimeout(baseHint, 2500); }
 
 function setMode(m){ mode = m; $('mDim').setAttribute('aria-pressed', m === 'dim'); $('mNote').setAttribute('aria-pressed', m === 'note'); baseHint(); }
 $('mDim').onclick = () => setMode('dim'); $('mNote').onclick = () => setMode('note');
-function pick(id){ sel = id; $('barTools').hidden = !!id; $('barSel').hidden = !id; baseHint(); paint(); }
+function pick(id){ sel = id; if(laser.into !== id) laser.into = null; $('sEdit').textContent = id && items.find(i => i.id === id)?.value === null ? '치수 적기' : '고치기'; $('barTools').hidden = !!id; $('barSel').hidden = !id; baseHint(); paint(); }
 $('sOff').onclick = () => pick(null);
 $('sDel').onclick = () => { const id = sel; sel = null; change(() => { items = items.filter(i => i.id !== id); }); pick(null); flash('지웠습니다. 되돌리기를 누르면 다시 나옵니다'); };
 $('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it); };
@@ -604,6 +613,9 @@ function findAt(p){ // 누른 자리에 있는 것: 이름표와 메모 먼저, 
     const d = distLine(p, s.a, s.b); if(d < best){ best = d; line = it; }
   }
   return line ? {it: line} : null;
+}
+function nearBy(it, p){ // 골라 둔 선은 조금 빗나가게 눌러도 받아 준다
+  if(it.type !== 'dim') return false; const R = rect(); return distLine(p, at(R, it.ax, it.ay), at(R, it.bx, it.by)) < 26;
 }
 function cancelAct(){ if(act?.before) Object.assign(act.it, act.before); if(act?.kind === 'new') pending = null; act = null; loupe = null; }
 
@@ -640,7 +652,7 @@ cv.addEventListener('pointermove', e => {
   if(act.kind === 'wait'){
     if(Math.hypot(p[0] - act.p[0], p[1] - act.p[1]) < 8) return;
     if(act.hit && (act.hit.label || act.hit.it.id === sel)){ const it = act.hit.it; hint(''); act = {kind: it.type === 'note' ? 'note' : 'move', it, p: act.p, before: {...it}, undo: JSON.stringify(items)}; }
-    else if(mode === 'dim' && !sel){ const q = toImg(act.p); pending = {id: uid(), type:'dim', ax:q[0], ay:q[1], bx:q[0], by:q[1], t:.5, value:null, adj:'', memo:'', style:{...style.dim}, fresh:true}; act = {kind:'new', p: act.p}; hint(''); }
+    else if(mode === 'dim'){ if(sel) pick(null); const q = toImg(act.p); pending = {id: uid(), type:'dim', ax:q[0], ay:q[1], bx:q[0], by:q[1], t:.5, value:null, adj:'', memo:'', style:{...style.dim}, fresh:true}; act = {kind:'new', p: act.p}; hint(''); }
     else { act = {kind:'none'}; return; }
   }
   const q = toImg(p);
@@ -664,12 +676,17 @@ function up(e){
   act = null;
   if(a.kind === 'new'){
     const R = rect(), s = Math.hypot((pending.bx - pending.ax) * R.w, (pending.by - pending.ay) * R.h);
-    if(s < 16){ pending = null; flash('선이 너무 짧습니다. 조금 더 길게 끌어 주세요'); } else edit(pending, true);
-  }else if(a.undo && a.kind !== 'wait'){
+    if(s < 16){ pending = null; flash('선이 너무 짧습니다. 조금 더 길게 끌어 주세요'); } else { // 선만 놓고 골라 둔다. 한 번 더 누르면 값을 적는다
+      const {fresh, ...it} = pending; pending = null; change(() => { items.push(it); }); pick(it.id);
+    }
+  }else if(a.kind === 'end' && !a.moved) edit(a.it);
+  else if(a.undo && a.kind !== 'wait'){
     const moved = JSON.stringify(a.before) !== JSON.stringify(a.it);
     if(moved){ const now = JSON.stringify(items); change(() => {}); undo[undo.length - 1] = a.undo; if(now === a.undo) undo.pop(); }
   }else if(a.kind === 'wait'){
-    if(a.hit) pick(a.hit.it.id);
+    const cur = items.find(i => i.id === sel);
+    if(cur && (a.hit?.it === cur || (!a.hit && nearBy(cur, p)))) edit(cur);
+    else if(a.hit) pick(a.hit.it.id);
     else if(sel) pick(null);
     else if(mode === 'note'){ const q = toImg(p); edit({id: uid(), type:'note', x:q[0], y:q[1], text:'', style:{...style.note}}, true); }
     else flash('누른 채로 잰 곳의 끝까지 끌어 주세요');
@@ -680,18 +697,20 @@ cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
 
 /* ── 입력 창 ── */
 let editing = null, isNew = false;
-function showSheet(d, it){
-  d.showModal();
-  if(!$('photo').hidden){ // 입력 창에 가려지지 않게 잰 곳을 위로 올려 보여 준다
-    lift = 0; const R = rect(), y = it.type === 'dim' ? (it.ay + it.by) / 2 : it.y, cy = R.y + y * R.h;
-    const room = d.getBoundingClientRect().top - cv.getBoundingClientRect().top; lift = Math.max(0, cy - Math.max(60, room / 2)); paint();
-  }
+let lifted = null; // 입력 창이 떠 있는 동안 보여 줄 것
+function showSheet(d, it){ hint(''); d.showModal(); lifted = {d, it}; relift(); }
+function relift(){ // 입력 창과 자판에 가려지지 않게 잰 곳을 위로 올려 보여 준다
+  if(!lifted?.d.open || $('photo').hidden || !img || !W) return;
+  const {d, it} = lifted; lift = 0;
+  const R = rect(), y = it.type === 'dim' ? (it.ay + it.by) / 2 : it.y, cy = R.y + y * R.h, top = d.getBoundingClientRect().top - cv.getBoundingClientRect().top;
+  lift = Math.max(0, cy - Math.max(40, top / 2)); paint();
 }
 function edit(it, fresh){
   isNew = !!fresh; editing = {...it};
+  pending = editing;
   if(it.type === 'note'){ $('noteTxt').value = it.text; $('nSave').textContent = fresh ? '적기' : '고치기'; showSheet($('dNote'), it); $('noteTxt').focus(); return; }
-  pending = editing; $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; $('dSave').textContent = fresh ? '적기' : '고치기';
-  checkVal(); laserUi(); showSheet($('dDim'), it); focusVal();
+  $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; $('dSave').textContent = it.value == null ? '적기' : '고치기';
+  laserUi(); showSheet($('dDim'), it); focusVal();
 }
 /* 모양 창: 고른 것이 있으면 그것을 바꾸고, 없으면 앞으로 새로 그릴 것의 모양을 바꾼다 */
 function openStyle(){
@@ -730,27 +749,20 @@ function shut(d){ closed(); d.close(); }
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
 $('dCancel').onclick = () => shut($('dDim')); $('nCancel').onclick = () => shut($('dNote'));
 
-function readVal(){ // 1020 또는 1020-12처럼 적은 것을 읽는다. 빈칸이면 value가 null, 잘못 적었으면 null을 돌려준다
-  const t = $('val').value.replace(/[,\s]/g, '').replace(/mm/gi, '').replace(/[−–－]/g, '-').replace(/＋/g, '+'); if(!t) return {value: null, adj: ''};
-  const m = /^(\d{1,5})((?:[+-]\d{1,4})*)$/.exec(t), n = m && Number(m[1]);
-  return n > 0 && n <= 30000 ? {value: n, adj: m[2]} : null;
+function readVal(){ // 1020-12처럼 적으면 잰 값과 마감재로 나누고, 다른 모양으로 적으면 적은 글자 그대로 둔다
+  const raw = $('val').value.trim(), t = raw.replace(/[,\s]/g, '').replace(/mm/gi, '').replace(/[−–－]/g, '-').replace(/＋/g, '+'); if(!t) return {value: null, adj: ''};
+  const m = /^(\d{1,9})((?:[+-]\d{1,9})*)$/.exec(t); return m ? {value: Number(m[1]), adj: m[2]} : {value: raw, adj: ''};
 }
 function sign(c){ // 값 끝에 - 나 + 를 붙이고, 이어서 두께를 적게 한다
-  const v = $('val'), t = v.value.trim().replace(/[+-]$/, ''); v.value = t ? t + c : ''; v.focus(); v.setSelectionRange(v.value.length, v.value.length); checkVal();
+  const v = $('val'), t = v.value.trim().replace(/[+-]$/, ''); v.value = t ? t + c : ''; v.focus(); v.setSelectionRange(v.value.length, v.value.length);
 }
 for(const [id, c] of [['adjM', '-'], ['adjP', '+']]){ $(id).onpointerdown = e => e.preventDefault(); $(id).onclick = () => sign(c); }
-function checkVal(){
-  const r = readVal(), n = $('vnote'), end = /[+\-−–－＋]\s*$/.test($('val').value);
-  n.classList.toggle('bad', !r && !end);
-  n.textContent = !r ? (end ? '이어서 두께를 적어 주세요. 예: 1020-12' : '1020, 1020-12, 1020+20처럼 소수점 없이 적어 주세요.') : r.value == null ? '아직 안 쟀으면 비워 두고 나중에 적어도 됩니다.' : '';
-  return r;
-}
-$('val').oninput = checkVal;
 $('stepVal').onsubmit = e => {
-  e.preventDefault(); const r = checkVal(); if(!r){ $('vnote').classList.add('bad'); $('val').focus(); return; }
+  e.preventDefault(); const r = readVal();
   const it = {...editing, ...r, memo: $('memo').value.trim(), measuredAt: r.value == null ? null : (editing.value === r.value && editing.measuredAt) || new Date().toISOString()};
-  delete it.fresh; commit(it); shut($('dDim'));
+  commit(it); shut($('dDim'));
 };
+$('noteTxt').oninput = () => { if(editing) editing.text = $('noteTxt').value; paint(); }; // 적는 대로 사진 위에 보여 준다
 $('noteForm').onsubmit = e => {
   e.preventDefault(); const t = $('noteTxt').value.trim(); if(!t){ $('noteTxt').focus(); return; }
   commit({...editing, text: t}); shut($('dNote'));
@@ -769,18 +781,19 @@ if(window.visualViewport){
    줄자가 스스로 보내는 묶음: C0 | 명령 | 길이 | 내용 | 검사값,  명령에 대한 답: 상태 | 길이 | 내용 | 검사값 */
 const LZ_SERVICE = '02a6c0d0-0451-4000-b000-fb3210111989', LZ_CHANNEL = '02a6c0d1-0451-4000-b000-fb3210111989';
 const LZ_PUSH = Uint8Array.of(0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A); // 버튼을 누를 때마다 값을 보내 달라는 명령
-const laser = {on: false, busy: false, dev: null, last: null, buf: [], reply: null};
+const laser = {on: false, busy: false, dev: null, last: null, buf: [], reply: null, into: null}; // into: 방금 줄자 값을 바로 넣은 치수
 // 아이폰이나 클로드 링크처럼 블루투스를 쓸 수 없는 곳에서는 줄자 칸을 아예 보여 주지 않는다
 const laserOk = !!navigator.bluetooth && !(document.featurePolicy?.features().includes('bluetooth') && !document.featurePolicy.allowsFeature('bluetooth'));
 
 function laserUi(msg, bad){
-  $('lz').hidden = !laserOk; if(!laserOk) return;
+  $('lz').hidden = $('hz').hidden = $('hzBtn').hidden = !laserOk; if(!laserOk) return;
   const b = $('lzBtn'), offer = laser.on && laser.last != null;
   b.hidden = laser.on && !offer; b.disabled = laser.busy;
   b.textContent = offer ? `방금 잰 값 ${laser.last}mm 넣기` : laser.busy ? '연결하고 있습니다' : laser.dev ? '줄자 다시 연결하기' : '블루투스 줄자 연결하기';
-  if(laser.on || laser.busy) $('lzAll').hidden = true;
+  $('hzBtn').disabled = laser.busy || laser.on; $('hzBtn').textContent = laser.on ? '줄자 연결됨' : laser.busy ? '연결하고 있습니다' : laser.dev ? '줄자 다시 연결' : '줄자 연결';
+  if(laser.on || laser.busy) $('lzAll').hidden = $('hzAll').hidden = true;
   $('lzMsg').textContent = msg ?? (laser.on ? '줄자가 연결돼 있습니다. 측정 버튼을 누르면 값이 들어갑니다.' : '');
-  $('lzMsg').className = bad ? 'warn' : 'note';
+  $('hzMsg').textContent = $('lzMsg').textContent; $('hzMsg').className = $('lzMsg').className = bad ? 'warn' : 'note';
 }
 function crc8(b){
   let c = 0xAA;
@@ -805,18 +818,26 @@ function onLaser(e){ // 받은 바이트를 모아 완성된 묶음만 꺼낸다
 function laserValue(mm){ // 줄자 오차가 1mm를 넘으므로 1mm 단위로 받는다
   if(navigator.vibrate) navigator.vibrate(40);
   if(editing?.type === 'dim'){
-    laser.last = null; $('val').value = mm + (/[+\-].*$/.exec($('val').value)?.[0] ?? ''); checkVal(); // 적어 둔 마감재는 남긴다
+    laser.last = null; $('val').value = mm + (/[+\-].*$/.exec($('val').value)?.[0] ?? ''); // 적어 둔 마감재는 남긴다
     laserUi('줄자에서 받은 값을 넣었습니다. 다시 재면 새 값으로 바뀝니다.');
-  }else if(!editing){ laser.last = mm; flash(`줄자에서 ${mm}mm를 받았습니다. 선을 그으면 넣을 수 있습니다`); }
+    return;
+  }
+  if(editing) return;
+  const it = items.find(i => i.id === sel);
+  if(it?.type === 'dim' && (it.value == null || laser.into === it.id)){ // 값이 빈 선을 골라 두었으면 바로 넣는다. 이어서 다시 재면 바꾼다
+    change(() => { items = items.map(i => i.id === it.id ? {...i, value: mm, measuredAt: new Date().toISOString()} : i); });
+    laser.into = it.id; pick(it.id); flash(`${mm}mm를 넣었습니다. 다시 재면 바뀝니다`); return;
+  }
+  laser.last = mm; laserUi(`줄자에서 ${mm}mm를 받았습니다.`); flash(`줄자에서 ${mm}mm를 받았습니다. 선을 긋고 누르면 넣을 수 있습니다`);
 }
 function laserFail(){
   const t = '줄자가 거리를 재지 못했습니다. 다시 재 주세요.';
-  if(editing) laserUi(t, true); else flash(t);
+  laserUi(t, true); if(!editing) flash(t);
 }
 function laserDrop(){
   if(!laser.on) return;
   laser.on = false; laser.last = null;
-  if(editing) laserUi('줄자와 연결이 끊겼습니다. 줄자를 켜고 다시 연결하세요.', true); else flash('줄자와 연결이 끊겼습니다');
+  laserUi('줄자와 연결이 끊겼습니다. 줄자를 켜고 다시 연결하세요.', true); if(!editing) flash('줄자와 연결이 끊겼습니다');
 }
 async function laserConnect(all){
   if(laser.busy || laser.on) return;
@@ -843,13 +864,14 @@ async function laserConnect(all){
   }catch(e){
     laser.busy = false; laser.dev = null;
     if(dev?.gatt.connected) dev.gatt.disconnect();
-    if(!dev) $('lzAll').hidden = false;
+    if(!dev) $('lzAll').hidden = $('hzAll').hidden = false;
     laserUi(!dev && e.name === 'NotFoundError' ? '고른 줄자가 없습니다. 줄자의 블루투스를 켜고 다시 누르세요.'
       : dev && e.name === 'NotFoundError' ? '고른 기기에서 줄자 기능을 찾지 못했습니다. 다른 기기를 골랐는지 확인하세요.'
       : '연결하지 못했습니다. 줄자를 껐다가 켜고, 보쉬 앱을 끈 뒤 다시 누르세요.', true);
   }finally{ laser.reply = null; }
 }
 $('lzBtn').onclick = () => { if(laser.on && laser.last != null) laserValue(laser.last); else laserConnect(false); };
+$('hzBtn').onclick = () => laserConnect(false); $('hzAll').onclick = () => laserConnect(true);
 $('lzAll').onclick = () => laserConnect(true);
 
 /* ── 치수표 ── */
@@ -963,7 +985,7 @@ async function openHome(n){
   const rows = list.map(s => { const h = shots.filter(x => x.site === s.id); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => b.at - a.at);
   site = null; clearPics();
   $('siteRows').replaceChildren(...rows.map(({s, h, at}) => card(picture(h.find(x => x.thumb)?.thumb), s.name, `사진 ${h.length}장 · ${dayText(at)}`, () => go('#/' + s.id))));
-  $('homeEmpty').hidden = list.length > 0; show('home');
+  $('homeEmpty').hidden = list.length > 0; laserUi(); show('home');
 }
 async function addSite(name){
   const id = uid(); if(!await write([['sites', id, {id, name, made: Date.now()}]])) return null;
