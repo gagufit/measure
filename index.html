@@ -114,8 +114,15 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #needGo p{align-self:center;font-size:14px;color:var(--mute)}
 .pickset{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 20px}
 .pickset button{min-height:44px;padding:4px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;border:2px solid transparent}
+.many button:disabled{opacity:.35;cursor:default}
 .pickset button[aria-pressed=true]{background:var(--tape);color:var(--ont)}
 #dNeed h3{font-size:14px;font-weight:600;color:var(--mute)}
+.many{display:flex;align-items:center;gap:8px;min-height:52px}
+.many b{flex:1}
+.many button{width:48px;min-height:44px;border-radius:10px;background:var(--soft);font-size:22px;font-weight:600;line-height:1}
+.many span{width:32px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+#needMany:not(:empty){margin:-8px 0 20px}
+#needMany .many{scroll-margin:16px}
 .needrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line)}
 .needrow span{color:var(--warn);font-size:15px}
 .needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
@@ -311,7 +318,7 @@ dialog h2{font-size:18px;line-height:1.35}
   <div class="shead"><h2 id="dNeedT" tabindex="-1" autofocus>빠진 치수 확인</h2><button class="txt" id="needOff">닫기</button></div>
   <div class="sbody">
     <h3>공간</h3><div class="pickset" id="needKind" role="group" aria-label="공간"></div>
-    <div id="needMore"><h3>현장에 있는 것</h3><div class="pickset" id="needExtra" role="group" aria-label="현장에 있는 것"></div>
+    <div id="needMore"><h3>현장에 있는 것</h3><div class="pickset" id="needExtra" role="group" aria-label="현장에 있는 것"></div><div id="needMany"></div>
     <h3>재야 할 치수</h3><div id="needRows"></div></div>
   </div>
 </dialog>
@@ -960,10 +967,13 @@ const EXTRAS = {
   panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], ['panel_from_wall','벽에서 분전함까지','w'], ['panel_from_floor','바닥에서 분전함까지','h']]],
   fridge: ['냉장고 자리', [['fridge_w','냉장고 자리 폭','w'], ['fridge_h','냉장고 자리 높이','h'], ['fridge_d','냉장고 자리 깊이','d']]]
 };
-const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).map(n => [n[0], n])), needName = c => NEED.get(c)?.[1] || '';
+const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).map(n => [n[0], n]));
+// 같은 것이 여러 개면 plan.extra에 그 수만큼 들어 있다. 둘째부터는 코드 끝에 _2, _3이 붙고 이름은 '창문 2 폭'이 된다
+const countOf = (plan, k) => plan?.extra?.filter(x => x === k).length || 0;
+const needName = c => { if(!c) return ''; const n = needList(planNow()).find(x => x[0] === c); if(n) return n[1]; const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(c); return (NEED.get(b)?.[1] || b) + (no ? ` (${no}번째)` : ''); };
 let sibs = [], want = null; // sibs: 같은 현장의 다른 사진, want: 눌러서 고른 재야 할 치수
 const sameRoom = (list, r) => r.trim() ? list.filter(x => x.room.trim() === r.trim()) : []; // 방 이름이 같으면 한 방으로 보고 잰 치수를 합친다
-const needList = plan => KINDS[plan?.kind] ? [...KINDS[plan.kind][1], ...Object.keys(EXTRAS).filter(k => plan.extra?.includes(k)).flatMap(k => EXTRAS[k][1])] : [];
+const needList = plan => KINDS[plan?.kind] ? [...KINDS[plan.kind][1], ...Object.entries(EXTRAS).flatMap(([k, [name, list]]) => { const m = countOf(plan, k); return Array.from({length: m}, (_, i) => list.map(([c, n, d]) => [i ? `${c}_${i + 1}` : c, m > 1 ? n.replace(name, `${name} ${i + 1}`) : n, d])).flat(); })] : [];
 const needLeft = (plan, its) => needList(plan).filter(([c]) => !its.some(i => i.need === c && i.value != null));
 const planNow = () => shot?.plan || sameRoom(sibs, room).find(x => x.plan)?.plan;
 const roomItems = () => [...items, ...sameRoom(sibs, room).flatMap(x => x.items)];
@@ -975,7 +985,7 @@ function setPlan(plan){ // 같은 방의 다른 사진에도 함께 적어 둔�
 }
 function joinRoom(){ // 방 이름을 다 적으면 그 방에서 정해 둔 것을 따른다
   const p = sameRoom(sibs, room).find(x => x.plan)?.plan, me = shot?.plan; if(!p && !me) return;
-  setPlan(p ? {kind: p.kind, extra: [...new Set([...p.extra, ...(me?.extra || [])])]} : me);
+  setPlan(p ? {kind: p.kind, extra: Object.keys(EXTRAS).flatMap(k => Array(Math.max(countOf(p, k), countOf(me, k))).fill(k))} : me);
 }
 // 아직 선도 긋지 않은 치수만 다음 차례로 본다
 const needOpen = () => { const its = roomItems(); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c)); };
@@ -1003,7 +1013,15 @@ function fillNeed(){
   const btn = (text, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); fillNeed(); }; return b; };
   $('needKind').replaceChildren(...Object.entries(KINDS).map(([k, [n]]) => btn(n, plan.kind === k, () => setPlan({...plan, kind: k}))), btn('확인 안 함', !plan.kind, () => setPlan({...plan, kind: ''})));
   $('needMore').hidden = !plan.kind;
-  $('needExtra').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => btn(n, plan.extra.includes(k), () => setPlan({...plan, extra: plan.extra.includes(k) ? plan.extra.filter(x => x !== k) : [...plan.extra, k]}))));
+  $('needExtra').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => {
+    const m = countOf(plan, k), b = btn(m > 1 ? `${n} ${m}` : n, m > 0, () => setPlan({...plan, extra: m ? plan.extra.filter(x => x !== k) : [...plan.extra, k]})), tap = b.onclick;
+    b.onclick = () => { tap(); if(!m) $('needMany').querySelector(`[data-k=${k}]`)?.scrollIntoView({block: 'nearest'}); }; return b; // 개수 칸이 가려져 있으면 보이게 올린다
+  }));
+  $('needMany').replaceChildren(...Object.entries(EXTRAS).filter(([k]) => countOf(plan, k)).map(([k, [n]]) => { // 고른 것의 개수
+    const m = countOf(plan, k), d = document.createElement('div'), t = document.createElement('b'), v = document.createElement('span'); d.className = 'many'; d.dataset.k = k; t.textContent = n; v.textContent = m;
+    const step = (text, say, to) => { const b = btn(text, false, () => setPlan({...plan, extra: [...plan.extra.filter(x => x !== k), ...Array(to).fill(k)]})); b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', `${n} ${say}`); b.disabled = to < 1 || to > 9; return b; };
+    d.append(t, step('-', '하나 빼기', m - 1), v, step('+', '하나 더하기', m + 1)); return d;
+  }));
   $('needRows').replaceChildren(...needList(plan).map(([c, n]) => {
     const it = its.find(i => i.need === c && i.value != null), b = document.createElement('button'), t = document.createElement('b'), v = document.createElement('span');
     b.className = 'needrow' + (it ? ' ok' : ''); t.textContent = n; v.textContent = it ? label(it) : its.some(i => i.need === c) ? '값 없음' : '안 잼'; b.append(t, v); b.disabled = !!it;
@@ -1015,7 +1033,7 @@ $('needOff').onclick = () => $('dNeed').close();
 function fillNames(it){ // 값 적는 창의 치수 이름. 확인을 켠 방에서만 보인다
   const list = needList(planNow()), box = $('vneed'); box.hidden = !list.length; if(!list.length) return;
   const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
-  if(it.need && !list.some(n => n[0] === it.need)) list.push(NEED.get(it.need) || [it.need, it.need]);
+  if(it.need && !list.some(n => n[0] === it.need)) list.push([it.need, needName(it.need)]);
   box.replaceChildren(opt('', '이름 없음'), ...list.map(n => opt(n[0], n[1]))); box.value = it.need || '';
 }
 
