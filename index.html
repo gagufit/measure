@@ -1043,7 +1043,7 @@ const WALL = l => [`wall_w_${l}`, `${l.toUpperCase()}벽 전체 폭`, 'x'], HIGH
 const SPOT = (c, n) => [[`${c}_w_top`,`${n} 자리 폭 위`,'w'], [`${c}_w_bottom`,`${n} 자리 폭 아래`,'w'], [`${c}_h_l`,`${n} 자리 높이 왼쪽`,'h'], [`${c}_h_r`,`${n} 자리 높이 오른쪽`,'h'], [`${c}_d`,`${n} 자리 깊이`,'d']];
 const KINDS = {
   kitchen_i: ['일자형 주방', [WALL('a'), ...HIGH]], kitchen_l: ['ㄱ자형 주방', [WALL('a'), WALL('b'), ...HIGH]], kitchen_u: ['ㄷ자형 주방', [WALL('a'), WALL('b'), WALL('c'), ...HIGH]],
-  closet: ['붙박이장', SPOT('closet', '붙박이장')], shoe: ['신발장', SPOT('shoe', '신발장')]
+  closet: ['붙박이장', SPOT('closet', '붙박이장')], entry: ['현관장', SPOT('entry', '현관장')]
 };
 // 넷째 칸의 v는 둘 중 한 가지로 재는 것(왼쪽 벽에서 또는 오른쪽 벽에서). 고른 쪽은 치수의 as에 적는다. opt는 안 재도 남은 치수로 세지 않는다
 const SIDE = (c, n, o) => [`${c}_from_wall`, `가까운 벽에서 ${n}까지`, 'w', {...o, v: [[`${c}_from_left`, `왼쪽 벽에서 ${n}까지`], [`${c}_from_right`, `오른쪽 벽에서 ${n}까지`]]}];
@@ -1082,9 +1082,14 @@ const needName = (c, as) => { if(!c) return ''; const s = slotOf(c); return s[3]
 const nameOf = it => needName(it.need, it.as), codeOf = it => it.need ? (it.as ? it.as + splitCode(it.need)[1] : it.need) : ''; // codeOf: 치수표에 적는 공통 코드
 // 공통 이름으로 바꾸기 전에 적은 치수
 const OLD = {front_wall_w: '정면 벽 폭', side_wall_w: '옆벽 폭', left_wall_w: '왼쪽 벽 폭', right_wall_w: '오른쪽 벽 폭', space_w_top: '폭 위', space_w_bottom: '폭 아래', space_h_l: '높이 왼쪽', space_h_r: '높이 오른쪽', space_d: '깊이', beam_h: '바닥에서 보까지'};
-function renew(x){ // 예전 코드를 새 코드로 읽는다. 어느 벽인지 알 수 없는 것은 그대로 둔다
-  const k = x.plan?.kind, to = c => { const [b, no] = splitCode(c); if(!OLD[b]) return c; if(b === 'beam_h') return 'beam_from_floor' + no; if(b.startsWith('space_')) return k === 'closet' || k === 'shoe' ? b.replace('space', k) : c; return {kitchen_i: {front_wall_w: 'wall_w_a'}, kitchen_u: {left_wall_w: 'wall_w_a', front_wall_w: 'wall_w_b', right_wall_w: 'wall_w_c'}}[k]?.[b] || c; };
-  return x.items.some(i => OLD[splitCode(i.need)[0]]) ? {...x, items: x.items.map(i => i.need ? {...i, need: to(i.need)} : i)} : x;
+function renew(x){ // 예전 코드를 새 코드로 읽는다. 신발장(shoe)은 현관장(entry)으로 바꾸고, 어느 벽인지 알 수 없는 것은 그대로 둔다
+  if(x.plan?.kind === 'shoe') x = {...x, plan: {...x.plan, kind: 'entry'}};
+  const k = x.plan?.kind, to = c => {
+    const [b, no] = splitCode(c); if(b.startsWith('shoe_')) return b.replace('shoe', 'entry') + no; if(b === 'beam_h') return 'beam_from_floor' + no;
+    if(b.startsWith('space_')) return k === 'closet' || k === 'entry' ? b.replace('space', k) : c;
+    return {kitchen_i: {front_wall_w: 'wall_w_a'}, kitchen_u: {left_wall_w: 'wall_w_a', front_wall_w: 'wall_w_b', right_wall_w: 'wall_w_c'}}[k]?.[b] || c;
+  };
+  return x.items.some(i => i.need && to(i.need) !== i.need) ? {...x, items: x.items.map(i => i.need ? {...i, need: to(i.need)} : i)} : x;
 }
 /* 방 이름에서 공간과 벽을 나눈다. '주방 A벽'과 '주방 B벽'은 주방 한 곳이라 잰 치수를 합친다 */
 const spaceOf = r => { const t = r.trim(); return t && (t.replace(/\s*(?:[A-D]\s*벽|아일랜드)$/i, '') || '공간'); };
