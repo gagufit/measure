@@ -194,7 +194,7 @@ dialog h2{font-size:18px;line-height:1.35}
     </div>
     <form id="stepVal" hidden>
       <div class="picked"><b id="pName"></b><button type="button" id="pChange">이름 바꾸기</button></div>
-      <div class="val"><input type="text" id="val" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-label="줄자로 잰 값, mm" aria-describedby="vnote" placeholder="줄자로 잰 값"><span>mm</span></div>
+      <div class="val"><input type="text" id="val" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="줄자로 잰 값, mm" aria-describedby="vnote" placeholder="줄자로 잰 값"><span>mm</span></div>
       <p class="vnote" id="vnote" aria-live="polite"></p>
       <div id="lz" hidden>
         <button type="button" class="btn" id="lzBtn"></button>
@@ -254,7 +254,7 @@ let savedJpg = false, savedCsv = false;
 
 const dims = () => items.filter(i => i.type === 'dim');
 const notes = () => items.filter(i => i.type === 'note');
-const fmt = v => v.toLocaleString('ko-KR', {maximumFractionDigits:1});
+const fmt = v => v.toLocaleString('ko-KR', {maximumFractionDigits:0});
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -605,14 +605,14 @@ $('pChange').onclick = () => step('name');
 
 function readVal(){ // 빈칸이면 null, 잘못 적었으면 NaN
   const t = $('val').value.replace(/[,\s]/g, '').replace(/mm$/i, ''); if(!t) return null;
-  if(!/^\d+(\.\d)?$/.test(t)) return NaN; const n = Number(t); return n > 0 && n <= 30000 ? n : NaN;
+  if(!/^\d+$/.test(t)) return NaN; const n = Number(t); return n > 0 && n <= 30000 ? n : NaN;
 }
 function checkVal(){
   const v = readVal(), n = $('vnote'), dup = editing?.name ? usedNos()(editing.space, editing.code, editing.name) : [];
   n.classList.toggle('bad', Number.isNaN(v));
-  n.textContent = Number.isNaN(v) ? '1부터 30,000까지 숫자로 적어 주세요. 소수는 한 자리까지 됩니다.'
+  n.textContent = Number.isNaN(v) ? '1부터 30,000까지 소수점 없이 숫자로 적어 주세요.'
     : dup.length ? `${dup.join('·')}번과 이름이 같습니다. 메모에 잰 위치를 적어 구분해 주세요.`
-    : v == null ? '아직 안 쟀으면 비워 두고 나중에 적어도 됩니다.' : `${fmt(v)}mm = ${fmt(v / 10)}cm`;
+    : v == null ? '아직 안 쟀으면 비워 두고 나중에 적어도 됩니다.' : `${fmt(v)}mm`;
 }
 $('val').oninput = checkVal;
 $('stepVal').onsubmit = e => {
@@ -812,7 +812,7 @@ $('askYes').onclick = () => { $('dAsk').close(); reset(); };
   await openDb();
   const [b, d] = await Promise.all([get('photo'), get('data')]);
   if(b && d) try{
-    img = await loadBlob(b); photoBlob = b; items = d.items || []; site = d.site || ''; savedJpg = !!d.savedJpg; savedCsv = !!d.savedCsv; $('site').value = site; openWork(); return;
+    img = await loadBlob(b); photoBlob = b; items = (d.items || []).map(i => i.value == null ? i : {...i, value: Math.round(i.value)}); site = d.site || ''; savedJpg = !!d.savedJpg; savedCsv = !!d.savedCsv; $('site').value = site; openWork(); return;
   }catch(e){ img = null; }
   $('start').hidden = false;
 })();
