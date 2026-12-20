@@ -33,12 +33,29 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .btn.bad{color:var(--warn)}
 .btn:disabled{opacity:.4;cursor:default}
 
-/* 시작 화면 */
-#start{min-height:100%;max-width:480px;margin:0 auto;padding:max(48px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:32px}
-#start h1{font-size:28px;line-height:1.25;letter-spacing:-.02em}
-#start .lead{margin-top:8px;color:var(--mute)}
-#start .acts{display:grid;gap:10px}
-#start .fine{margin-top:auto;font-size:14px;color:var(--mute)}
+/* 현장 목록과 현장 사진 */
+#home,#site{height:100%;height:100dvh;display:flex;flex-direction:column}
+.head{display:flex;align-items:center;gap:4px;flex:none;min-height:56px;padding:env(safe-area-inset-top) 8px 0 16px;border-bottom:1px solid var(--line)}
+#site .head{padding-left:4px}
+.head h1{flex:1;font-size:20px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head .txt{min-height:44px;padding:0 12px;color:var(--mute);font-weight:600}
+.scroll{flex:1;overflow-y:auto;min-height:0;padding:0 16px 24px}
+.scroll>*{max-width:560px;margin-inline:auto}
+.sites{list-style:none;margin:0;padding:0}
+.sites li{border-bottom:1px solid var(--line)}
+.sites button{display:grid;grid-template-columns:64px 1fr;gap:0 14px;align-items:center;width:100%;padding:10px 0;text-align:left}
+.sites .pic{width:64px;height:64px;border-radius:8px}
+.sites b{display:block;font-size:17px;line-height:1.35}
+.sites small{font-size:14px;color:var(--mute)}
+.pic{background:var(--soft);object-fit:cover;display:block}
+.grid{list-style:none;margin:0;padding:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px}
+.grid button{width:100%;text-align:left;display:block}
+.grid .pic{width:100%;aspect-ratio:1;border-radius:8px;margin-bottom:6px}
+.grid b{display:block;line-height:1.35}
+.grid small{font-size:14px;color:var(--mute)}
+.fine{margin-top:24px;font-size:14px;color:var(--mute)}
+.del{display:block;min-height:48px;margin-top:32px;color:var(--warn);font-weight:600}
+#shareBtns{display:grid;gap:8px;margin-bottom:8px}
 
 /* 작업 화면 */
 #work{height:100%;height:100dvh;display:flex;flex-direction:column}
@@ -112,27 +129,45 @@ dialog h2{font-size:18px;line-height:1.35}
 </head>
 <body>
 
-<main id="start" hidden>
-  <div>
-    <h1>사진 위에 치수를 적습니다</h1>
-    <p class="lead">사진을 찍고 선을 그은 뒤, 잰 값과 메모를 적으면 됩니다.</p>
+<main id="home" hidden>
+  <div class="head"><h1>실측 현장</h1></div>
+  <div class="scroll">
+    <ul class="sites" id="siteRows"></ul>
+    <div id="homeEmpty" hidden>
+      <p class="empty">아직 현장이 없습니다. 새 현장을 만들고 사진을 찍어 치수를 적으세요.</p>
+      <button class="btn" id="bPrac">연습 그림으로 해 보기</button>
+    </div>
+    <p class="warn" id="homeErr" role="alert"></p>
+    <p class="fine">현장과 사진은 이 휴대폰의 브라우저에만 저장됩니다. 브라우저에서 사이트 데이터를 지우면 함께 사라지니, 실측이 끝나면 사진을 보내거나 저장해 두세요.</p>
   </div>
-  <div class="acts">
-    <button class="btn main" id="bCam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>사진 찍기</button>
-    <button class="btn" id="bGal">저장된 사진 불러오기</button>
-    <button class="btn" id="bPrac">연습 그림으로 해 보기</button>
-    <p class="warn" id="loadErr" role="alert" hidden></p>
+  <div class="bar"><button class="btn main" id="bSite">새 현장</button></div>
+</main>
+
+<main id="site" hidden>
+  <div class="head">
+    <button class="iconb" id="siteBack" aria-label="현장 목록으로"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <h1 id="siteName"></h1><button class="txt" id="siteRen">이름 바꾸기</button>
   </div>
-  <p class="fine">사진과 치수는 이 기기에만 남고 외부로 보내지 않습니다. 이 화면은 시험용입니다.</p>
+  <div class="scroll" id="siteScroll">
+    <p class="warn" id="siteErr" role="alert"></p>
+    <p class="empty" id="siteEmpty">아직 사진이 없습니다. 사진을 찍으면 여기에 모입니다.</p>
+    <ul class="grid" id="shotGrid"></ul>
+    <button class="del" id="siteDel">이 현장 지우기</button>
+  </div>
+  <div class="bar">
+    <button class="btn main" id="bCam">사진 찍기</button>
+    <button class="btn" id="bGal">불러오기</button>
+    <button class="btn" id="bShare">전체 공유</button>
+  </div>
 </main>
 
 <main id="work" hidden>
   <div class="top">
+    <button class="iconb" id="workBack" aria-label="현장 사진으로"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div role="tablist" aria-label="화면" style="display:flex;flex:1">
       <button class="tab" role="tab" id="tPhoto" aria-controls="photo" aria-selected="true">사진</button>
       <button class="tab" role="tab" id="tTable" aria-controls="table" aria-selected="false">치수표·저장 <b id="cnt"></b></button>
     </div>
-    <button class="iconb" id="bNew" aria-label="새 사진으로 시작"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><path d="M12 10.5v5M9.5 13h5"/></svg></button>
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
@@ -166,7 +201,7 @@ dialog h2{font-size:18px;line-height:1.35}
         <button class="btn main" id="bJpg">치수 적힌 사진 저장</button>
         <button class="btn" id="bCsv">치수표 저장 (엑셀용)</button>
         <p class="note" id="saved" role="status"></p>
-        <p class="warn" id="noKeep" hidden>이 브라우저에서는 작업 내용이 자동으로 보관되지 않습니다. 화면을 닫기 전에 저장해 주세요.</p>
+        <button class="del" id="shotDel">이 사진 지우기</button>
       </div>
     </div>
   </section>
@@ -202,25 +237,39 @@ dialog h2{font-size:18px;line-height:1.35}
 </dialog>
 
 <dialog class="ask" id="dAsk" aria-labelledby="askT">
-  <h2 id="askT">새 사진으로 시작할까요?</h2>
+  <h2 id="askT"></h2>
   <p id="askP"></p>
-  <div class="two"><button class="btn" id="askNo">계속 작업하기</button><button class="btn bad" id="askYes">지우고 새로 시작</button></div>
+  <div class="two"><button class="btn" id="askNo">그대로 두기</button><button class="btn bad" id="askYes"></button></div>
+</dialog>
+
+<dialog class="ask" id="dSite" aria-labelledby="dSiteT">
+  <form id="siteForm">
+    <h2 id="dSiteT"></h2>
+    <p><input type="text" id="siteTxt" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="현장 이름" placeholder="현장 이름 (예: 연습 현장)"></p>
+    <div class="two"><button class="btn main" id="siteOk"></button><button type="button" class="btn" id="siteNo">취소</button></div>
+  </form>
+</dialog>
+
+<dialog class="ask" id="dShare" aria-labelledby="shareT">
+  <h2 id="shareT" tabindex="-1"></h2>
+  <p id="shareP" role="status"></p>
+  <div id="shareBtns"></div>
+  <div class="two"><button class="btn" id="shareSave" hidden>휴대폰에 모두 저장</button><button class="btn" id="shareNo">닫기</button></div>
 </dialog>
 
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
-<input type="file" id="fGal" accept="image/*" hidden>
+<input type="file" id="fGal" accept="image/*" multiple hidden>
 
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 
 /* ── 상태 ── */
-let img = null, photoBlob = null;            // 화면에 올린 사진
+let site = null, shot = null, img = null;     // 열어 둔 현장, 사진 기록, 사진
 let items = [], room = '', undo = [];          // room: 방 이름. 사진마다 하나
 let sel = null, pending = null, mode = 'dim';
 const SIZES = [['작게', .8], ['보통', 1], ['크게', 1.35]]; let size = 1; // 사진 위 글자와 선의 크기. 사진을 바꿔도 그대로 쓴다
 let view = {s:1, x:0, y:0}, lift = 0;        // 확대 배율과 이동, 입력 창이 뜰 때 사진을 올리는 양
-let savedJpg = false, savedCsv = false;
 
 const dims = () => items.filter(i => i.type === 'dim');
 const notes = () => items.filter(i => i.type === 'note');
@@ -231,40 +280,50 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function change(fn){
   undo.push(JSON.stringify(items)); if(undo.length > 50) undo.shift();
-  fn(); savedJpg = savedCsv = false; $('saved').textContent = '';
+  fn(); $('saved').textContent = '';
   refresh(); keep();
 }
 
-/* ── 이 기기 안에만 작업 내용을 보관 (새로고침이나 카메라 전환으로 날아가지 않게) ── */
+/* ── 이 기기 안에만 보관한다. sites: 현장, shots: 사진마다 적은 것, photos: 사진 파일, work: 설정과 예전 버전의 작업 ── */
+const STORES = ['work', 'sites', 'shots', 'photos'];
+const mem = Object.fromEntries(STORES.map(n => [n, new Map()])); // 보관 기능이 막힌 브라우저에서 화면을 닫을 때까지만 쓴다
 let db = null, keepT = 0;
+const homeErr = t => { $('homeErr').textContent = t; }, siteErr = t => { $('siteErr').textContent = t; };
+const noKeep = () => { const t = '이 브라우저에 저장할 수 없습니다. 휴대폰 저장 공간을 확인하고, 화면을 닫기 전에 사진을 보내거나 저장해 주세요.'; homeErr(t); siteErr(t); };
 function openDb(){
   return new Promise(ok => {
     try{
-      const r = indexedDB.open('photo-measure', 1);
-      r.onupgradeneeded = () => r.result.createObjectStore('work');
-      r.onsuccess = () => { db = r.result; ok(); };
-      r.onerror = r.onblocked = () => ok();
-    }catch(e){ ok(); }
+      const r = indexedDB.open('photo-measure', 2);
+      r.onupgradeneeded = () => { for(const n of STORES) if(!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+      r.onsuccess = () => { db = r.result; db.onversionchange = () => db.close(); homeErr(''); ok(); };
+      r.onerror = () => { noKeep(); ok(); };
+      r.onblocked = () => { show('home'); homeErr('이 도구가 다른 탭에도 열려 있습니다. 그 탭을 닫으면 이어집니다.'); };
+    }catch(e){ noKeep(); ok(); }
   });
 }
-const noKeep = () => { $('noKeep').hidden = false; };
-function put(key, val){
-  if(!db) return noKeep();
-  try{
-    const t = db.transaction('work', 'readwrite');
-    val === undefined ? t.objectStore('work').delete(key) : t.objectStore('work').put(val, key);
-    t.onerror = t.onabort = noKeep;
-  }catch(e){ noKeep(); }
-}
-function get(key){
+// 여러 가지를 한 번에 쓴다. [보관함, 이름, 내용]이고 내용이 없으면 지운다. 하나라도 실패하면 모두 취소된다
+function write(ops){
+  if(!db){ for(const [n, k, v] of ops) v === undefined ? mem[n].delete(k) : mem[n].set(k, v); return Promise.resolve(true); }
   return new Promise(ok => {
-    if(!db) return ok();
-    const r = db.transaction('work').objectStore('work').get(key);
-    r.onsuccess = () => ok(r.result); r.onerror = () => ok();
+    const bad = () => { noKeep(); ok(false); };
+    try{
+      const t = db.transaction([...new Set(ops.map(o => o[0]))], 'readwrite');
+      for(const [n, k, v] of ops) v === undefined ? t.objectStore(n).delete(k) : t.objectStore(n).put(v, k);
+      t.oncomplete = () => ok(true); t.onerror = t.onabort = bad;
+    }catch(e){ bad(); }
   });
 }
-function keepNow(){ clearTimeout(keepT); keepT = 0; if(img) put('data', {items, room, savedJpg, savedCsv}); }
-function keep(){ clearTimeout(keepT); keepT = setTimeout(keepNow, 200); }
+function ask1(n, f, none){
+  return new Promise(ok => { try{ const r = f(db.transaction(n).objectStore(n)); r.onsuccess = () => ok(r.result); r.onerror = () => ok(none); }catch(e){ ok(none); } });
+}
+const get = (n, k) => db ? ask1(n, o => o.get(k)) : Promise.resolve(mem[n].get(k));
+const all = n => db ? ask1(n, o => o.getAll(), []) : Promise.resolve([...mem[n].values()]);
+function keepNow(more = []){
+  clearTimeout(keepT); keepT = 0; if(!img || !shot) return;
+  Object.assign(shot, {items, room, at: Date.now(), thumb: null}); // 작은 사진은 현장 화면에서 다시 만든다
+  return write([['shots', shot.id, {...shot}], ...more]);
+}
+function keep(){ clearTimeout(keepT); keepT = setTimeout(() => keepNow(), 200); }
 addEventListener('pagehide', () => { if(keepT) keepNow(); });
 document.addEventListener('visibilitychange', () => { if(document.hidden && keepT) keepNow(); });
 
@@ -277,25 +336,30 @@ async function loadBlob(blob){
   const url = URL.createObjectURL(blob);
   try{ return await decode(url); } finally { URL.revokeObjectURL(url); }
 }
+// 사진을 현장에 넣고 사진 기록의 id를 돌려준다
 // 큰 사진은 긴 쪽 2400px로 줄인다. 다시 저장하면서 사진에 숨어 있는 위치 정보도 지워진다.
-async function usePhoto(src, done){
+async function addPhoto(src, to){
   const i = typeof src === 'string' ? await decode(src) : await loadBlob(src);
   const k = Math.min(1, 2400 / Math.max(i.naturalWidth, i.naturalHeight));
   const c = document.createElement('canvas');
   c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k);
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(i, 0, 0, c.width, c.height);
   const b = await toBlob(c, 'image/jpeg', .92);
-  img = await loadBlob(b); photoBlob = b;
-  items = []; undo = []; sel = pending = null; room = $('room').value = '';
-  savedJpg = savedCsv = false; $('saved').textContent = '';
-  put('photo', b); keepNow(); openWork();
+  const now = Date.now(), id = uid();
+  if(!await write([['photos', id, b], ['shots', id, {id, site: to, room: '', items: [], made: now, at: now, thumb: null}]])) throw new Error('full');
+  return id;
 }
 async function onFile(e){
-  const f = e.target.files[0]; e.target.value = '';
-  if(!f) return;
-  $('loadErr').hidden = true;
-  try{ await usePhoto(f); }
-  catch(err){ $('loadErr').textContent = '이 사진은 열 수 없습니다. JPG나 PNG 사진으로 다시 골라 주세요.'; $('loadErr').hidden = false; }
+  const fs = [...e.target.files], to = site?.id; e.target.value = '';
+  if(!fs.length || !to) return;
+  let last = null, bad = 0, full = false; siteErr('');
+  for(const [k, f] of fs.entries()){
+    siteErr('사진을 넣고 있습니다' + (fs.length > 1 ? ` (${k + 1}/${fs.length})` : ''));
+    try{ last = await addPhoto(f, to); }catch(err){ if(err.message === 'full'){ full = true; break; } bad++; }
+  }
+  if(site?.id !== to || shot) return;
+  if(fs.length === 1 && last) return go(`#/${to}/${last}`);
+  await route(); if(full) noKeep(); else siteErr(bad ? `열 수 없는 사진 ${bad}장을 빼고 넣었습니다. JPG나 PNG 사진인지 확인해 주세요.` : '');
 }
 let turning = false;
 async function turn(){ // 사진과 적은 것을 함께 오른쪽으로 90도 돌린다
@@ -306,8 +370,8 @@ async function turn(){ // 사진과 적은 것을 함께 오른쪽으로 90도 �
     const b = await toBlob(c, 'image/jpeg', .95), i = await loadBlob(b);
     if(img !== old) return;
     const list = a => a.map(o => o.type === 'dim' ? {...o, ax: 1 - o.ay, ay: o.ax, bx: 1 - o.by, by: o.bx} : {...o, x: 1 - o.y, y: o.x});
-    cancelAct(); img = i; photoBlob = b; items = list(items); undo = undo.map(u => JSON.stringify(list(JSON.parse(u))));
-    view = {s:1, x:0, y:0}; $('fit').hidden = true; savedJpg = false; $('saved').textContent = ''; put('photo', b); keepNow(); pick(null);
+    cancelAct(); img = i; items = list(items); undo = undo.map(u => JSON.stringify(list(JSON.parse(u))));
+    view = {s:1, x:0, y:0}; $('fit').hidden = true; $('saved').textContent = ''; keepNow([['photos', shot.id, b]]); pick(null);
   }catch(e){ flash('사진을 돌리지 못했습니다. 다시 눌러 주세요'); }
   finally{ turning = false; }
 }
@@ -315,7 +379,7 @@ function setSize(n){ size = SIZES[n] ? n : 1; $('bSize').textContent = '크기 '
 $('fCam').onchange = $('fGal').onchange = onFile;
 $('bCam').onclick = () => $('fCam').click();
 $('bGal').onclick = () => $('fGal').click();
-$('bPrac').onclick = () => usePhoto('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PRACTICE));
+$('bPrac').onclick = async () => { const id = await addSite('연습 현장'); if(id) go(`#/${id}/${await addPhoto('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(PRACTICE), id)}`); };
 
 const PRACTICE = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1200" viewBox="0 0 1600 1200">
 <rect width="1600" height="1200" fill="#d9d5cd"/>
@@ -406,14 +470,15 @@ function drawNote(g, it, R, u, on){
   g.fillStyle = INK; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `600 ${13 * u}px ${FONT}`;
   s.lines.forEach((l, i) => g.fillText(l, b.x + 8 * u, b.y + (18 + i * 18) * u));
 }
-function drawRoom(g, R, u){ // 방 이름은 사진 왼쪽 아래에
+function drawRoom(g, R, u, room){ // 방 이름은 사진 왼쪽 아래에
   const t = room.trim(); if(!t) return;
   g.font = `700 ${15 * u}px ${FONT}`; const w = g.measureText(t).width + 18 * u, h = 28 * u, x = R.x + 8 * u, y = R.y + R.h - h - 8 * u;
   roundRect(g, x, y, w, h, 5 * u); g.fillStyle = INK; g.fill();
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x + 9 * u, y + 19.5 * u);
 }
-function drawAll(g, R, u, live){
-  g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u);
+const now = () => ({img, items, room});
+function drawAll(g, R, u, live, {img, items, room} = now()){
+  g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u, room);
   // 새로 긋거나 고치는 중인 것은 목록의 원래 것 대신 보여 준다
   const list = live && pending ? items.filter(i => i.id !== pending.id).concat(pending) : items;
   // 다른 선이 숫자를 가리지 않게 선을 모두 그린 다음 숫자를 쓴다
@@ -467,9 +532,9 @@ function pick(id){ sel = id; $('barTools').hidden = !!id; $('barSel').hidden = !
 $('sOff').onclick = () => pick(null);
 $('sDel').onclick = () => { const id = sel; sel = null; change(() => { items = items.filter(i => i.id !== id); }); pick(null); flash('지웠습니다. 되돌리기를 누르면 다시 나옵니다'); };
 $('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it); };
-$('bUndo').onclick = () => { if(!undo.length) return; items = JSON.parse(undo.pop()); sel = null; savedJpg = savedCsv = false; $('saved').textContent = ''; pick(null); refresh(); keep(); };
+$('bUndo').onclick = () => { if(!undo.length) return; items = JSON.parse(undo.pop()); sel = null; $('saved').textContent = ''; pick(null); refresh(); keep(); };
 $('bTurn').onclick = turn;
-$('bSize').onclick = () => { setSize((size + 1) % SIZES.length); savedJpg = false; $('saved').textContent = ''; put('size', size); keep(); };
+$('bSize').onclick = () => { setSize((size + 1) % SIZES.length); $('saved').textContent = ''; write([['work', 'size', size]]); keep(); };
 $('fit').onclick = () => { view = {s:1, x:0, y:0}; $('fit').hidden = true; paint(); };
 
 /* ── 손가락 동작 ── */
@@ -732,13 +797,14 @@ function tab(t){
   $('tPhoto').setAttribute('aria-selected', t === 'photo'); $('tTable').setAttribute('aria-selected', t === 'table');
 }
 $('tPhoto').onclick = () => tab('photo'); $('tTable').onclick = () => tab('table');
-$('room').oninput = () => { room = $('room').value; savedJpg = savedCsv = false; $('saved').textContent = ''; paint(); keep(); };
+$('room').oninput = () => { room = $('room').value; $('saved').textContent = ''; paint(); keep(); };
 $('room').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing) $('room').blur(); };
 
 /* ── 저장 ── */
 const p2 = n => String(n).padStart(2, '0');
 const ymd = d => p2(d.getFullYear() % 100) + p2(d.getMonth() + 1) + p2(d.getDate());
-function fileName(kind, ext){ const s = room.trim().replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').replace(/[. ]+$/, ''); return [ymd(new Date()), s, kind].filter(Boolean).join('_') + '.' + ext; }
+const clean = t => t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim();
+const fileName = (kind, ext, r = room) => [ymd(new Date()), clean(site.name), clean(r), kind].filter(Boolean).join('_') + '.' + ext;
 // 클로드 링크 안에서는 일반 내려받기가 막혀 있어 링크가 주는 저장 기능을 쓴다. 저장을 시작했으면 true
 const linkSave = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 const say = t => { $('saved').textContent = t; };
@@ -760,39 +826,148 @@ async function download(blob, name){
   say(`${name} 저장을 시작했습니다. 휴대폰의 다운로드 폴더(아이폰은 파일 앱)에 들어왔는지 확인하세요.`);
   return true;
 }
-async function makeJpg(){
+const unit = (w, h) => Math.max(w / 375, h / 600) * SIZES[size][1];
+async function makeJpg(S = now()){
   // 휴대폰에서 보던 글자 크기 비율 그대로 원래 크기 사진에 그린다
-  const c = document.createElement('canvas'), w = img.naturalWidth, h = img.naturalHeight; c.width = w; c.height = h;
-  drawAll(c.getContext('2d'), {x:0, y:0, w, h}, Math.max(w / 375, h / 600) * SIZES[size][1], false);
+  const c = document.createElement('canvas'), w = S.img.naturalWidth, h = S.img.naturalHeight; c.width = w; c.height = h;
+  drawAll(c.getContext('2d'), {x:0, y:0, w, h}, unit(w, h), false, S);
   return toBlob(c, 'image/jpeg', .92);
 }
 function makeCsv(){
   const q = v => { let s = v == null ? '' : String(v); if(typeof v !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const day = iso => { if(!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
-  const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','방','잰 값(mm)','마감재(mm)','메모','잰 날짜','사진 파일']];
-  dims().forEach((d, i) => rows.push([i + 1, '치수', room.trim(), d.value, /^[+-]\d+$/.test(d.adj) ? Number(d.adj) : d.adj, d.memo, day(d.measuredAt), pic]));
-  notes().forEach(n => rows.push(['', '메모', room.trim(), '', '', n.text, '', pic]));
+  const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','현장','방','잰 값(mm)','마감재(mm)','메모','잰 날짜','사진 파일']];
+  dims().forEach((d, i) => rows.push([i + 1, '치수', site.name, room.trim(), d.value, /^[+-]\d+$/.test(d.adj) ? Number(d.adj) : d.adj, d.memo, day(d.measuredAt), pic]));
+  notes().forEach(n => rows.push(['', '메모', site.name, room.trim(), '', '', n.text, '', pic]));
   return new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
 }
 $('bJpg').onclick = async () => {
-  try{ if(await download(await makeJpg(), fileName('실측사진', 'jpg'))){ savedJpg = true; keep(); } }
+  try{ await download(await makeJpg(), fileName('실측사진', 'jpg')); }
   catch(e){ $('saved').textContent = '사진을 저장하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.'; }
 };
-$('bCsv').onclick = async () => { if(await download(makeCsv(), fileName('치수표', 'csv'))){ savedCsv = true; keep(); } };
+$('bCsv').onclick = () => download(makeCsv(), fileName('치수표', 'csv'));
 
-/* ── 시작과 새로 시작 ── */
-function openWork(){ $('start').hidden = true; $('work').hidden = false; view = {s:1, x:0, y:0}; $('fit').hidden = true; setMode('dim'); tab('photo'); refresh(); }
-function reset(){
-  clearTimeout(keepT); keepT = 0; img = photoBlob = null; items = []; undo = []; sel = pending = null;
-  put('photo'); put('data'); $('work').hidden = true; $('start').hidden = false;
+/* ── 화면 이동. 주소 끝이 #/현장/사진이라 휴대폰의 뒤로 가기와 새로고침이 그대로 통한다 ── */
+function show(id){ for(const n of ['home', 'site', 'work']) $(n).hidden = n !== id; }
+function go(h){ history.pushState({in: 1}, '', h); return route(); }
+function upTo(h){ if(history.state?.in) history.back(); else { history.replaceState(null, '', h || location.pathname + location.search); route(); } }
+addEventListener('popstate', () => route());
+let turnNo = 0;
+async function route(){
+  const n = ++turnNo, [, s, p] = /^#\/(\w+)(?:\/(\w+))?$/.exec(location.hash) || [];
+  for(const d of document.querySelectorAll('dialog[open]')) d === $('dDim') || d === $('dNote') ? shut(d) : d.close();
+  if(keepT) keepNow();
+  const st = s && await get('sites', s), sh = st && p && await get('shots', p), b = sh && sh.site === s && await get('photos', p);
+  const i = b && await loadBlob(b).catch(() => null);
+  if(n !== turnNo) return;
+  cancelAct(); undo = []; sel = pending = null;
+  if(i){ site = st; shot = sh; img = i; items = sh.items; room = $('room').value = sh.room; $('saved').textContent = ''; return openWork(); }
+  img = shot = null; items = []; room = '';
+  if(st) await openSite(st, n); else await openHome(n);
 }
-$('bNew').onclick = () => {
-  if(!items.length) return reset();
-  $('askP').textContent = `지금 사진과 치수 ${dims().length}개, 메모 ${notes().length}개가 이 화면에서 지워집니다. ` + (savedJpg && savedCsv ? '저장한 파일 두 개가 들어와 있는지 먼저 확인하세요.' : savedJpg ? '치수표는 아직 저장하지 않았습니다.' : savedCsv ? '사진은 아직 저장하지 않았습니다.' : '사진과 치수표를 아직 저장하지 않았습니다.');
-  $('dAsk').showModal();
+function openWork(){ show('work'); view = {s:1, x:0, y:0}; $('fit').hidden = true; setMode('dim'); tab('photo'); refresh(); }
+$('workBack').onclick = () => upTo('#/' + site.id);
+$('siteBack').onclick = () => upTo('');
+
+/* ── 현장 목록 ── */
+let urls = [];
+function picture(blob){ const i = document.createElement('img'); i.className = 'pic'; i.alt = ''; if(blob) setPic(i, blob); return i; }
+function setPic(i, blob){ const u = URL.createObjectURL(blob); urls.push(u); i.src = u; }
+function card(pic, title, sub, fn){
+  const li = document.createElement('li'), b = document.createElement('button'), d = document.createElement('span'), t = document.createElement('b'), m = document.createElement('small');
+  t.textContent = title; m.textContent = sub; d.append(t, m); b.append(pic, d); b.onclick = fn; li.append(b); return li;
+}
+const dayText = t => { const d = new Date(t); return `${d.getFullYear() === new Date().getFullYear() ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const byMade = (a, b) => a.made - b.made;
+function clearPics(){ for(const u of urls) URL.revokeObjectURL(u); urls = []; }
+async function openHome(n){
+  const [list, shots] = [await all('sites'), (await all('shots')).sort(byMade)]; if(n !== turnNo) return;
+  const rows = list.map(s => { const h = shots.filter(x => x.site === s.id); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => b.at - a.at);
+  site = null; clearPics();
+  $('siteRows').replaceChildren(...rows.map(({s, h, at}) => card(picture(h.find(x => x.thumb)?.thumb), s.name, `사진 ${h.length}장 · ${dayText(at)}`, () => go('#/' + s.id))));
+  $('homeEmpty').hidden = list.length > 0; show('home');
+}
+async function addSite(name){
+  const id = uid(); if(!await write([['sites', id, {id, name, made: Date.now()}]])) return null;
+  navigator.storage?.persist?.().catch(() => {}); return id; // 휴대폰 공간이 모자랄 때 브라우저가 먼저 지우지 않게 부탁한다
+}
+let naming = null; // 이름을 바꿀 현장. 새 현장이면 null
+function askName(s){ naming = s; $('dSiteT').textContent = s ? '현장 이름 바꾸기' : '새 현장'; $('siteOk').textContent = s ? '바꾸기' : '만들기'; $('siteTxt').value = s ? s.name : ''; $('dSite').showModal(); $('siteTxt').focus(); }
+$('bSite').onclick = () => askName(null); $('siteRen').onclick = () => askName(site); $('siteNo').onclick = () => $('dSite').close();
+$('siteForm').onsubmit = async e => {
+  e.preventDefault(); const name = $('siteTxt').value.trim(), s = naming; if(!name){ $('siteTxt').focus(); return; }
+  $('dSite').close();
+  if(s){ if(await write([['sites', s.id, {...s, name}]])) route(); } else { const id = await addSite(name); if(id) go('#/' + id); }
 };
+let onYes = null;
+function askDel(title, text, yes, fn){ $('askT').textContent = title; $('askP').textContent = text; $('askYes').textContent = yes; onYes = fn; $('dAsk').showModal(); }
 $('askNo').onclick = () => $('dAsk').close();
-$('askYes').onclick = () => { $('dAsk').close(); reset(); };
+$('askYes').onclick = () => { $('dAsk').close(); onYes?.(); onYes = null; };
+
+/* ── 현장 한 곳의 사진 ── */
+const shotsOf = async id => (await all('shots')).filter(x => x.site === id).sort(byMade);
+let scrolled = {id: '', y: 0};
+$('siteScroll').onscroll = () => { if(site && !$('site').hidden) scrolled = {id: site.id, y: $('siteScroll').scrollTop}; };
+async function openSite(s, n){
+  const shots = await shotsOf(s.id); if(n !== turnNo) return;
+  site = s; clearPics(); siteErr(''); $('siteName').textContent = s.name;
+  const pics = shots.map(x => picture(x.thumb));
+  $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => go(`#/${s.id}/${x.id}`))));
+  $('siteEmpty').hidden = shots.length > 0; $('bShare').disabled = !shots.length;
+  const y = scrolled.id === s.id ? scrolled.y : 0; show('site'); $('siteScroll').scrollTop = y;
+  for(const [k, x] of shots.entries()) if(!x.thumb){ // 새로 넣었거나 고친 사진만 작은 사진을 다시 만든다
+    const b = await get('photos', x.id), i = b && await loadBlob(b).catch(() => null); if(n !== turnNo) return; if(!i) continue;
+    const z = 480 / Math.max(i.naturalWidth, i.naturalHeight), c = document.createElement('canvas'), w = c.width = Math.round(i.naturalWidth * z), h = c.height = Math.round(i.naturalHeight * z);
+    drawAll(c.getContext('2d'), {x:0, y:0, w, h}, unit(w, h), false, {img: i, items: x.items, room: x.room});
+    const thumb = await toBlob(c, 'image/jpeg', .85), now = await get('shots', x.id); if(n !== turnNo) return;
+    setPic(pics[k], thumb); if(now?.at === x.at) write([['shots', x.id, {...now, thumb}]]);
+  }
+}
+$('shotDel').onclick = () => askDel('이 사진을 지울까요?', `사진과 적은 치수 ${dims().length}개, 메모 ${notes().length}개가 지워지고 되살릴 수 없습니다.`, '사진 지우기', async () => {
+  const {id} = shot, up = '#/' + site.id; clearTimeout(keepT); keepT = 0; if(await write([['shots', id], ['photos', id]])){ img = shot = null; upTo(up); }
+});
+$('siteDel').onclick = async () => {
+  const {id, name} = site, shots = await shotsOf(id);
+  askDel(`'${name}' 현장을 지울까요?`, `사진 ${shots.length}장과 적은 치수가 모두 지워지고 되살릴 수 없습니다.`, '현장 지우기', async () => {
+    if(await write([['sites', id], ...shots.flatMap(x => [['shots', x.id], ['photos', x.id]])])) upTo('');
+  });
+};
+
+/* ── 현장 사진 전체 공유. 크롬은 한 번에 10장, 50MB까지만 다른 앱으로 넘겨준다 ── */
+const SHARE_N = 10, SHARE_MB = 45;
+let shareNo = 0, shareFiles = [];
+$('bShare').onclick = async () => {
+  const no = ++shareNo, shots = await shotsOf(site.id), p = $('shareP'), stop = () => no !== shareNo || !$('dShare').open; if(no !== shareNo) return;
+  shareFiles = []; $('shareT').textContent = `'${site.name}' 사진 ${shots.length}장`; $('shareBtns').replaceChildren(); $('shareSave').hidden = true; p.textContent = '사진을 준비하고 있습니다.'; $('dShare').showModal();
+  try{
+    for(const [k, x] of shots.entries()){
+      p.textContent = `사진을 준비하고 있습니다 (${k + 1}/${shots.length})`;
+      const i = await loadBlob(await get('photos', x.id)); if(stop()) return;
+      const b = await makeJpg({img: i, items: x.items, room: x.room}); if(stop()) return;
+      shareFiles.push(new File([b], fileName(p2(k + 1), 'jpg', x.room), {type: 'image/jpeg'}));
+    }
+  }catch(e){ if(!stop()) p.textContent = '사진을 준비하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.'; return; }
+  const groups = []; let g = null, mb = 0;
+  for(const f of shareFiles){ if(!g || g.length >= SHARE_N || mb + f.size / 1e6 > SHARE_MB){ groups.push(g = []); mb = 0; } g.push(f); mb += f.size / 1e6; }
+  if(!navigator.canShare?.({files: groups[0]})){ p.textContent = '이 브라우저에서는 카카오톡으로 바로 보낼 수 없습니다. 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; return; }
+  p.textContent = '보내기를 누르고 카카오톡을 고른 다음, 받을 사람이나 단톡방을 고르세요.' + (groups.length > 1 ? ` 한 번에 ${SHARE_N}장까지 보낼 수 있어 ${groups.length}번에 나눠 보냅니다.` : '');
+  let from = 1;
+  $('shareBtns').replaceChildren(...groups.map(fs => {
+    const b = document.createElement('button'), name = groups.length > 1 ? (fs.length > 1 ? `${from}~${from + fs.length - 1}번째 사진` : `${from}번째 사진`) : `사진 ${fs.length}장`; from += fs.length;
+    b.className = 'btn main'; b.textContent = name + ' 보내기';
+    b.onclick = async () => {
+      try{ await navigator.share({files: fs}); b.className = 'btn'; b.textContent = name + ' 다시 보내기'; }
+      catch(e){ if(e.name !== 'AbortError'){ p.textContent = '공유 화면을 열지 못했습니다. 다시 누르거나, 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; } }
+    };
+    return b;
+  }));
+};
+$('shareSave').onclick = async () => {
+  const fs = shareFiles; for(const f of fs){ if(!await download(f, f.name)) return; await new Promise(r => setTimeout(r, 400)); }
+  $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 휴대폰의 다운로드 폴더를 확인하세요.`;
+};
+$('shareNo').onclick = () => $('dShare').close();
+$('dShare').addEventListener('close', () => { shareNo++; shareFiles = []; });
 
 // 예전 버전의 치수 이름은 메모로 옮기고, 소수 값은 반올림한다
 function fromOld({name, space, code, ...i}){
@@ -800,12 +975,13 @@ function fromOld({name, space, code, ...i}){
   return {...i, value: i.value == null ? null : Math.round(i.value), adj: typeof i.adj === 'number' ? (i.adj ? (i.adj > 0 ? '+' : '') + i.adj : '') : i.adj || '', memo: [name, i.memo].filter(Boolean).join(' · ')};
 }
 (async () => {
-  await openDb();
-  const [b, d, z] = await Promise.all([get('photo'), get('data'), get('size')]); setSize(z ?? 1);
-  if(b && d) try{
-    img = await loadBlob(b); photoBlob = b; items = (d.items || []).map(fromOld); room = d.room ?? d.site ?? ''; savedJpg = !!d.savedJpg; savedCsv = !!d.savedCsv; $('room').value = room; openWork(); return;
-  }catch(e){ img = null; }
-  $('start').hidden = false;
+  await openDb(); setSize(await get('work', 'size') ?? 1);
+  const [b, d] = [await get('work', 'photo'), await get('work', 'data')];
+  if(b && d){ // 현장 목록이 없던 버전에서 하던 작업을 현장 하나로 옮긴다
+    const t = Date.now(), s = uid(), p = uid();
+    await write([['sites', s, {id: s, name: '이름 없는 현장', made: t}], ['photos', p, b], ['shots', p, {id: p, site: s, room: d.room ?? d.site ?? '', items: (d.items || []).map(fromOld), made: t, at: t, thumb: null}], ['work', 'photo'], ['work', 'data']]);
+  }
+  route();
 })();
 </script>
 </body>
