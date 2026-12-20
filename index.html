@@ -133,15 +133,18 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #dNeed h3{font-size:14px;font-weight:600;color:var(--mute)}
 .many{display:flex;align-items:center;gap:8px;min-height:52px}
 .many b{flex:1}
+.many small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
 .many button{width:48px;min-height:44px;border-radius:10px;background:var(--soft);font-size:22px;font-weight:600;line-height:1}
 .many span{width:32px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 #needMany:not(:empty){margin:-8px 0 20px}
 #needMany .many{scroll-margin:16px}
 .needrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line)}
 .needrow span{color:var(--warn);font-size:15px}
+.needrow.opt1:not(.ok) span{color:var(--mute)}
 .needrow[aria-expanded=true]{border-bottom-color:transparent}
 .needrow small{display:block;font-size:13px;color:var(--mute)}
 .fit{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px;border-bottom:1px solid var(--line);scroll-margin:16px}
+.fit.side{border-bottom:0;padding-bottom:8px}
 .fit button{min-height:44px;padding:4px 12px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;text-align:left;border:2px solid transparent}
 .fit button[aria-pressed=true]{background:var(--tape);color:var(--ont)}
 .needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
@@ -205,6 +208,18 @@ dialog h2{font-size:18px;line-height:1.35}
 #lz .all,#hz .all{min-height:44px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--edge)}
 .acts2{display:flex;gap:8px;margin-top:12px}
 .acts2 .btn{flex:1}
+/* 태블릿을 눕혀 자판이 올라온 낮은 화면: 적기 단추까지 한눈에 보이게 옆으로 편다 */
+@media(max-height:480px) and (min-width:700px){
+#dDim,#dNote{max-width:880px;max-height:80dvh}
+#dDim .shead,#dNote .shead{padding-block:0}
+#stepVal,#noteForm{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}
+#noteForm{grid-template-columns:1fr 160px}
+#stepVal .val,#lz{grid-row:1;margin:0}
+#stepVal .two2,#stepVal .acts2{grid-row:2}
+#stepVal .val,#stepVal .two2{grid-column:1}
+#lz,#stepVal .acts2{grid-column:2}
+#stepVal .acts2,#noteForm .acts2{margin:0}
+}
 </style>
 </head>
 <body>
@@ -219,7 +234,7 @@ dialog h2{font-size:18px;line-height:1.35}
     </div>
     <p class="warn" id="homeErr" role="alert"></p>
     <p class="fine" id="offOk" hidden>인터넷이 안 되는 곳에서도 열 수 있게 준비됐습니다.</p>
-    <p class="fine">현장과 사진은 이 휴대폰의 브라우저에만 저장됩니다. 브라우저에서 사이트 데이터를 지우면 함께 사라지니, 실측이 끝나면 사진을 보내거나 저장해 두세요.</p>
+    <p class="fine">현장과 사진은 이 기기의 브라우저에만 저장됩니다. 브라우저에서 사이트 데이터를 지우면 함께 사라지니, 실측이 끝나면 사진을 보내거나 저장해 두세요.</p>
   </div>
   <div id="hz" hidden>
     <p class="note" id="hzMsg" role="status"></p>
@@ -265,7 +280,7 @@ dialog h2{font-size:18px;line-height:1.35}
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
-    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 안방)"><button id="bStyle">모양</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기">돌리기</button></div>
+    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 주방 A벽)"><button id="bStyle">모양</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기">돌리기</button></div>
     <div id="need"><button id="needAll"></button><div id="needGo" role="group" aria-label="남은 치수"></div></div>
     <div id="stage">
       <canvas id="cv" aria-label="치수를 적는 사진. 적은 내용은 치수표 탭에서도 고칠 수 있습니다."></canvas>
@@ -317,7 +332,7 @@ dialog h2{font-size:18px;line-height:1.35}
         <button type="button" class="all" id="lzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
         <p class="note" id="lzMsg" role="status"></p>
       </div>
-      <div class="two2"><select id="vneed" aria-label="치수 이름"></select><input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모"></div>
+      <div class="two2"><select id="vneed" aria-label="치수 이름"></select><input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 바닥에서 수도까지)"></div>
       <div class="acts2"><button class="btn main" id="dSave">적기</button></div>
     </form>
   </div>
@@ -358,7 +373,7 @@ dialog h2{font-size:18px;line-height:1.35}
 <dialog class="ask" id="dSite" aria-labelledby="dSiteT">
   <form id="siteForm">
     <h2 id="dSiteT"></h2>
-    <p><input type="text" id="siteTxt" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="현장 이름" placeholder="현장 이름 (예: 연습 현장)"></p>
+    <p><input type="text" id="siteTxt" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="현장 이름" placeholder="현장 이름 (예: 연습단지 30평)"></p>
     <div class="two"><button class="btn main" id="siteOk"></button><button type="button" class="btn" id="siteNo">취소</button></div>
   </form>
 </dialog>
@@ -374,7 +389,7 @@ dialog h2{font-size:18px;line-height:1.35}
   <h2 id="shareT" tabindex="-1"></h2>
   <p id="shareP" role="status"></p>
   <div id="shareBtns"></div>
-  <div class="two"><button class="btn" id="shareSave" hidden>휴대폰에 모두 저장</button><button class="btn" id="shareNo">닫기</button></div>
+  <div class="two"><button class="btn" id="shareSave" hidden>이 기기에 모두 저장</button><button class="btn" id="shareNo">닫기</button></div>
 </dialog>
 
 <input type="file" id="fCam" accept="image/*" capture="environment" hidden>
@@ -410,7 +425,7 @@ const STORES = ['work', 'sites', 'shots', 'photos'];
 const mem = Object.fromEntries(STORES.map(n => [n, new Map()])); // 보관 기능이 막힌 브라우저에서 화면을 닫을 때까지만 쓴다
 let db = null, keepT = 0;
 const homeErr = t => { $('homeErr').textContent = t; }, siteErr = t => { $('siteErr').textContent = t; };
-const noKeep = () => { const t = '이 브라우저에 저장할 수 없습니다. 휴대폰 저장 공간을 확인하고, 화면을 닫기 전에 사진을 보내거나 저장해 주세요.'; homeErr(t); siteErr(t); };
+const noKeep = () => { const t = '이 브라우저에 저장할 수 없습니다. 기기의 저장 공간을 확인하고, 화면을 닫기 전에 사진을 보내거나 저장해 주세요.'; homeErr(t); siteErr(t); };
 function openDb(){
   return new Promise(ok => {
     try{
@@ -719,7 +734,7 @@ function hint(msg){ clearTimeout(hintT); $('hint').firstElementChild.textContent
 function baseHint(){
   if(styling) return hint('');
   const it = items.find(i => i.id === sel);
-  if(it) return hint((it.need ? needName(it.need) + ': ' : '') + (it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '한 번 더 누르면 고치고, 숫자를 끌면 옮깁니다'));
+  if(it) return hint((it.need ? nameOf(it) + ': ' : '') + (it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '한 번 더 누르면 고치고, 숫자를 끌면 옮깁니다'));
   if(mode === 'note') return hint('메모를 넣을 곳을 누르세요');
   if(want) return hint(`'${needName(want)}'의 한쪽 끝에서 다른 쪽 끝까지 끄세요`);
   hint(dims().length ? '' : '잰 곳의 한쪽 끝에서 다른 쪽 끝까지 손가락으로 끄세요');
@@ -738,7 +753,7 @@ $('bTurn').onclick = turn;
 $('fit').onclick = () => { view = {s:1, x:0, y:0}; $('fit').hidden = true; paint(); };
 
 /* ── 손가락 동작 ── */
-const ptr = new Map(); let act = null;
+const ptr = new Map(); let act = null, penId = null;
 const pos = e => { const b = cv.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
 const toImg = p => { const R = rect(); return [clamp((p[0] - R.x) / R.w, 0, 1), clamp((p[1] - R.y) / R.h, 0, 1)]; };
 const hitBox = (b, p, m) => b && p[0] >= b.x - m && p[0] <= b.x + b.w + m && p[1] >= b.y - m && p[1] <= b.y + b.h + m;
@@ -767,6 +782,7 @@ function cancelAct(){ if(act?.before) Object.assign(act.it, act.before); if(act?
 cv.addEventListener('pointerdown', e => {
   if(e.pointerType === 'mouse' && e.button) return;
   try{ cv.setPointerCapture(e.pointerId); }catch(_){}
+  if(e.pointerType === 'pen'){ cancelAct(); ptr.clear(); penId = e.pointerId; } else if(penId != null && ptr.has(penId)) return; // 펜으로 긋는 동안 화면에 닿은 손바닥은 무시한다
   const p = pos(e); ptr.set(e.pointerId, p);
   if(ptr.size === 2){ // 두 손가락: 확대와 이동
     cancelAct(); const [a, b] = [...ptr.values()];
@@ -822,7 +838,7 @@ function up(e){
   if(a.kind === 'new'){
     const R = rect(), s = Math.hypot((pending.bx - pending.ax) * R.w, (pending.by - pending.ay) * R.h);
     if(s < 16){ pending = null; flash('선이 너무 짧습니다. 조금 더 길게 끌어 주세요'); } else { // 선만 놓고 골라 둔다. 한 번 더 누르면 값을 적는다
-      const {fresh, ...it} = pending, need = guessNeed(it); pending = null; if(need) it.need = need; change(() => { items.push(it); }); pick(it.id);
+      const {fresh, ...line} = pending, it = named(line, guessNeed(line)); pending = null; change(() => { items.push(it); }); pick(it.id);
     }
   }else if(a.kind === 'end' && !a.moved) edit(a.it);
   else if(a.undo && a.kind !== 'wait'){
@@ -891,7 +907,7 @@ $('dStyle').addEventListener('close', () => { styling = null; lift = 0; baseHint
 function focusVal(){ (laser.on ? $('dDimT') : $('val')).focus(); }
 function closed(){ if(!editing) return; pending = editing = laser.last = null; lift = 0; pick(null); refresh(); }
 function shut(d){ closed(); d.close(); }
-for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
+for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open && (editing?.type === 'note') === (d === $('dNote'))) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
 $('dCancel').onclick = () => shut($('dDim')); $('nCancel').onclick = () => shut($('dNote'));
 
 function readVal(){ // 1020-12처럼 적으면 잰 값과 마감재로 나누고, 다른 모양으로 적으면 적은 글자 그대로 둔다
@@ -905,8 +921,8 @@ for(const [id, c] of [['adjM', '-'], ['adjP', '+']]){ $(id).onpointerdown = e =>
 $('stepVal').onsubmit = e => {
   e.preventDefault(); const r = readVal();
   const it = {...editing, ...r, memo: $('memo').value.trim(), measuredAt: r.value == null ? null : (editing.value === r.value && editing.measuredAt) || new Date().toISOString()};
-  if(!$('vneed').hidden && $('vneed').value !== (it.need || '')){ it.need = $('vneed').value; delete it.needAuto; if(!it.need) delete it.need; }
-  commit(it); shut($('dDim'));
+  const pickd = $('vneed').value, named2 = !$('vneed').hidden && pickd !== optKey(it.need, it.as) ? named(it, ...pickd.split('|')) : it;
+  commit(named2); shut($('dDim'));
 };
 $('noteTxt').oninput = () => { if(editing) editing.text = $('noteTxt').value; paint(); }; // 적는 대로 사진 위에 보여 준다
 $('noteForm').onsubmit = e => {
@@ -1023,39 +1039,60 @@ $('lzAll').onclick = () => laserConnect(true);
 
 /* ── 빠진 치수 확인. 공간마다 꼭 재야 하는 치수와 잰 것을 견준다 (AI 없음) ──
    [코드, 이름, 방향]. 방향은 w 가로, h 세로, d 비스듬(깊이), x 세로만 아니면 됨. 코드는 나중에 3D·견적·CAD가 값을 찾는 열쇠라 바꾸지 않는다 */
-const FRONT = [['front_wall_w','정면 벽 폭','w'], ['ceiling_h_l','천장 높이 왼쪽','h'], ['ceiling_h_r','천장 높이 오른쪽','h']];
-const SPOT = [['space_w_top','폭 위','w'], ['space_w_bottom','폭 아래','w'], ['space_h_l','높이 왼쪽','h'], ['space_h_r','높이 오른쪽','h'], ['space_d','깊이','d']];
+const WALL = l => [`wall_w_${l}`, `${l.toUpperCase()}벽 전체 폭`, 'x'], HIGH = [['ceiling_h_l','천장 높이 왼쪽','h'], ['ceiling_h_r','천장 높이 오른쪽','h']];
+const SPOT = (c, n) => [[`${c}_w_top`,`${n} 자리 폭 위`,'w'], [`${c}_w_bottom`,`${n} 자리 폭 아래`,'w'], [`${c}_h_l`,`${n} 자리 높이 왼쪽`,'h'], [`${c}_h_r`,`${n} 자리 높이 오른쪽`,'h'], [`${c}_d`,`${n} 자리 깊이`,'d']];
 const KINDS = {
-  kitchen_i: ['ㅡ자 주방', FRONT], kitchen_l: ['ㄱ자 주방', [...FRONT, ['side_wall_w','옆벽 폭','x']]], kitchen_u: ['ㄷ자 주방', [...FRONT, ['left_wall_w','왼쪽 벽 폭','x'], ['right_wall_w','오른쪽 벽 폭','x']]],
-  closet: ['붙박이장', SPOT], shoe: ['신발장', SPOT]
+  kitchen_i: ['일자형 주방', [WALL('a'), ...HIGH]], kitchen_l: ['ㄱ자형 주방', [WALL('a'), WALL('b'), ...HIGH]], kitchen_u: ['ㄷ자형 주방', [WALL('a'), WALL('b'), WALL('c'), ...HIGH]],
+  closet: ['붙박이장', SPOT('closet', '붙박이장')], shoe: ['신발장', SPOT('shoe', '신발장')]
 };
+// 넷째 칸의 v는 둘 중 한 가지로 재는 것(왼쪽 벽에서 또는 오른쪽 벽에서). 고른 쪽은 치수의 as에 적는다. opt는 안 재도 남은 치수로 세지 않는다
+const SIDE = (c, n, o) => [`${c}_from_wall`, `가까운 벽에서 ${n}까지`, 'w', {...o, v: [[`${c}_from_left`, `왼쪽 벽에서 ${n}까지`], [`${c}_from_right`, `오른쪽 벽에서 ${n}까지`]]}];
+const FLOOR = (c, n) => [`${c}_from_floor`, `바닥에서 ${n}까지`, 'h'], BACK = (c, n) => [...FLOOR(c, n), {v: [[`${c}_from_floor`, `바닥에서 ${n}까지`], [`${c}_from_back`, `뒤쪽 벽에서 ${n}까지`]]}];
 const EXTRAS = {
-  window: ['창문', [['window_w','창문 폭','w'], ['window_h','창문 높이','h'], ['window_from_floor','바닥에서 창문까지','h'], ['window_from_wall','벽에서 창문까지','w']]],
-  water: ['수도', [['water_from_wall','벽에서 수도까지','w'], ['water_from_floor','바닥에서 수도까지','h']]],
-  drain: ['배수구', [['drain_from_wall','벽에서 배수구까지','w']]],
-  gas: ['가스', [['gas_from_wall','벽에서 가스까지','w'], ['gas_from_floor','바닥에서 가스까지','h']]],
-  vent: ['배기구', [['vent_from_wall','벽에서 배기구까지','w'], ['vent_from_floor','바닥에서 배기구까지','h']]],
-  outlet: ['콘센트', [['outlet_from_wall','벽에서 콘센트까지','w'], ['outlet_from_floor','바닥에서 콘센트까지','h']]],
-  column: ['기둥', [['column_w','기둥 폭','w'], ['column_d','기둥 깊이','d']]],
-  beam: ['보', [['beam_h','보 높이','h'], ['beam_d','보 깊이','d']]],
-  crown: ['천장 몰딩', [['crown_h','천장 몰딩 높이','h']]],
+  window: ['창문', [['window_w','창문 폭','w'], ['window_h','창문 높이','h'], FLOOR('window', '창문'), SIDE('window', '창문')]],
+  water: ['수도', [SIDE('water', '수도'), BACK('water', '수도')]],
+  drain: ['배수구', [SIDE('drain', '배수구'), BACK('drain', '배수구')]],
+  manifold: ['분배기', [['manifold_w','분배기 폭','w'], ['manifold_h','분배기 높이','h'], SIDE('manifold', '분배기'), FLOOR('manifold', '분배기')]],
+  gas: ['가스', [SIDE('gas', '가스'), FLOOR('gas', '가스')]],
+  vent: ['후드 배기구', [SIDE('vent', '후드 배기구'), FLOOR('vent', '후드 배기구')]],
+  outlet: ['콘센트', [SIDE('outlet', '콘센트'), FLOOR('outlet', '콘센트')]],
+  panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], SIDE('panel', '분전함'), FLOOR('panel', '분전함')]],
+  column: ['기둥', [['column_w','기둥 폭','w'], ['column_d','기둥 깊이','d'], SIDE('column', '기둥')]],
+  beam: ['보', [FLOOR('beam', '보'), ['beam_d','보 깊이','d'], SIDE('beam', '보', {opt: 1}), ['beam_w','보 폭','w', {opt: 1}]]], // 보가 벽 전체를 지나면 위치와 폭은 적지 않는다
+  door: ['문', [SIDE('door', '문')]],
+  crown: ['몰딩', [['crown_h','몰딩 높이','h']]],
   base: ['걸레받이', [['baseboard_h','걸레받이 높이','h']]],
-  door: ['문', [['door_from_wall','벽에서 문까지','w']]],
-  panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], ['panel_from_wall','벽에서 분전함까지','w'], ['panel_from_floor','바닥에서 분전함까지','h']]],
+  curtain: ['커튼박스', [['curtain_box_d','커튼박스 깊이','d']]],
+  step: ['현관 바닥 단', [['step_h','현관 바닥 단 높이','h']]],
   fridge: ['냉장고 자리', [['fridge_w','냉장고 자리 폭','w'], ['fridge_h','냉장고 자리 높이','h'], ['fridge_d','냉장고 자리 깊이','d']]]
 };
 const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).map(n => [n[0], n]));
 // 같은 것이 여러 개면 plan.extra에 그 수만큼 들어 있다. 둘째부터는 코드 끝에 _2, _3이 붙고 이름은 '창문 2 폭'이 된다
 const countOf = (plan, k) => plan?.extra?.filter(x => x === k).length || 0;
 const GROUP = new Map(Object.entries(EXTRAS).flatMap(([k, [, list]]) => list.map(n => [n[0], k])));
-function tagOf(it, plan){ // 사진에 쓰는 번호. 같은 것이 2개 이상일 때만 '창문 1'처럼 쓴다
-  const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(it.need || ''), k = GROUP.get(b); return k && (no || countOf(plan, k) > 1) ? `${EXTRAS[k][0]} ${no || 1}` : '';
+function tagOf(it, plan){ // 사진에 쓰는 번호. 같은 것이 2개 이상일 때만 '창문1'처럼 쓴다
+  const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(it.need || ''), k = GROUP.get(b); return k && (no || countOf(plan, k) > 1) ? `${EXTRAS[k][0]}${no || 1}` : '';
 }
-const needName = c => { if(!c) return ''; const n = needList(planNow()).find(x => x[0] === c); if(n) return n[1]; const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(c); return (NEED.get(b)?.[1] || b) + (no ? ` (${no}번째)` : ''); };
+const splitCode = c => { const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(c || ''); return [b, no ? '_' + no : '', no || '']; };
+const numbered = ([c, n, d, o], name, no, show) => { const t = x => show ? x.replace(name, name + no) : x; return [no > 1 ? `${c}_${no}` : c, t(n), d, o?.v ? {...o, v: o.v.map(([k, x]) => [k, t(x)])} : o]; };
+function slotOf(c){ // 치수에 붙은 코드로 필수 치수를 찾는다. 지금 목록에 없으면(공간을 바꾼 경우) 원래 이름으로 보여 준다
+  const on = needList(planNow()).find(x => x[0] === c); if(on) return on; const [b, , no] = splitCode(c), n = NEED.get(b); return n ? numbered(n, EXTRAS[GROUP.get(b)]?.[0] || '', no || 1, !!no) : [c, OLD[b] || c];
+}
+const needName = (c, as) => { if(!c) return ''; const s = slotOf(c); return s[3]?.v?.find(v => v[0] === as)?.[1] || s[1]; };
+const nameOf = it => needName(it.need, it.as), codeOf = it => it.need ? (it.as ? it.as + splitCode(it.need)[1] : it.need) : ''; // codeOf: 치수표에 적는 공통 코드
+// 공통 이름으로 바꾸기 전에 적은 치수
+const OLD = {front_wall_w: '정면 벽 폭', side_wall_w: '옆벽 폭', left_wall_w: '왼쪽 벽 폭', right_wall_w: '오른쪽 벽 폭', space_w_top: '폭 위', space_w_bottom: '폭 아래', space_h_l: '높이 왼쪽', space_h_r: '높이 오른쪽', space_d: '깊이', beam_h: '바닥에서 보까지'};
+function renew(x){ // 예전 코드를 새 코드로 읽는다. 어느 벽인지 알 수 없는 것은 그대로 둔다
+  const k = x.plan?.kind, to = c => { const [b, no] = splitCode(c); if(!OLD[b]) return c; if(b === 'beam_h') return 'beam_from_floor' + no; if(b.startsWith('space_')) return k === 'closet' || k === 'shoe' ? b.replace('space', k) : c; return {kitchen_i: {front_wall_w: 'wall_w_a'}, kitchen_u: {left_wall_w: 'wall_w_a', front_wall_w: 'wall_w_b', right_wall_w: 'wall_w_c'}}[k]?.[b] || c; };
+  return x.items.some(i => OLD[splitCode(i.need)[0]]) ? {...x, items: x.items.map(i => i.need ? {...i, need: to(i.need)} : i)} : x;
+}
+/* 방 이름에서 공간과 벽을 나눈다. '주방 A벽'과 '주방 B벽'은 주방 한 곳이라 잰 치수를 합친다 */
+const spaceOf = r => { const t = r.trim(); return t && (t.replace(/\s*(?:[A-D]\s*벽|아일랜드)$/i, '') || '공간'); };
+const wallOf = r => /(?:^|[^a-z])([A-D])\s*벽$/i.exec(r.trim())?.[1].toLowerCase() || '';
 let sibs = [], want = null; // sibs: 같은 현장의 다른 사진, want: 눌러서 고른 재야 할 치수
-const sameRoom = (list, r) => r.trim() ? list.filter(x => x.room.trim() === r.trim()) : []; // 방 이름이 같으면 한 방으로 보고 잰 치수를 합친다
-const needList = plan => KINDS[plan?.kind] ? [...KINDS[plan.kind][1], ...Object.entries(EXTRAS).flatMap(([k, [name, list]]) => { const m = countOf(plan, k); return Array.from({length: m}, (_, i) => list.map(([c, n, d]) => [i ? `${c}_${i + 1}` : c, m > 1 ? n.replace(name, `${name} ${i + 1}`) : n, d])).flat(); })] : [];
-const needLeft = (plan, its) => needList(plan).filter(([c]) => !its.some(i => i.need === c && i.value != null));
+const sameRoom = (list, r) => r.trim() ? list.filter(x => spaceOf(x.room) === spaceOf(r)) : []; // 공간이 같으면 한 방으로 보고 잰 치수를 합친다
+const needList = plan => KINDS[plan?.kind] ? [...KINDS[plan.kind][1], ...Object.entries(EXTRAS).flatMap(([k, [name, list]]) => { const m = countOf(plan, k); return Array.from({length: m}, (_, i) => list.map(n => numbered(n, name, i + 1, m > 1))).flat(); })] : [];
+const needLeft = (plan, its) => needList(plan).filter(([c, , , o]) => !o?.opt && !its.some(i => i.need === c && i.value != null));
 const planIn = (list, x) => x.plan || sameRoom(list, x.room).find(y => y.plan)?.plan; // 사진 x에 정해 둔 것. 없으면 같은 방의 것
 const planNow = () => shot?.plan || sameRoom(sibs, room).find(x => x.plan)?.plan;
 const roomItems = () => [...items, ...sameRoom(sibs, room).flatMap(x => x.items)];
@@ -1070,10 +1107,15 @@ function joinRoom(){ // 방 이름을 다 적으면 그 방에서 정해 둔 것
   setPlan(p ? {kind: p.kind, extra: Object.keys(EXTRAS).flatMap(k => Array(Math.max(countOf(p, k), countOf(me, k))).fill(k))} : me);
 }
 // 아직 선도 긋지 않은 치수만 다음 차례로 본다
-const needOpen = () => { const its = roomItems(); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c)); };
+const needOpen = () => { const its = roomItems(), w = wallOf(room); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c) && !(w && c.startsWith('wall_w_') && c !== 'wall_w_' + w)); }; // 'A벽' 사진에서는 다른 벽의 폭을 권하지 않는다
+function named(it, c, as){ // 치수에 이름을 붙인다. 왼쪽 벽인지 오른쪽 벽인지, 바닥인지 뒤쪽 벽인지는 선의 자리와 방향으로 먼저 정해 두고 사람이 바꿀 수 있다
+  const {need, needAuto, as: was, ...o} = it; if(!c) return o; const v = NEED.get(splitCode(c)[0])?.[3]?.v;
+  return {...o, need: c, ...(v ? {as: as || v[v[0][0].endsWith('_left') ? (it.ax + it.bx < 1 ? 0 : 1) : lineDir(it) === 'h' ? 0 : 1][0]} : {})};
+}
 function guessNeed(it){ // 새로 그은 선이 어느 치수인지 정한다. 눌러 둔 것이 먼저이고, 없으면 선의 방향으로 고른다
   if(want){ const c = want; want = null; return c; }
   const R = rect(), dx = Math.abs(it.bx - it.ax) * R.w, dy = Math.abs(it.by - it.ay) * R.h, open = needOpen(), by = (...ds) => open.find(n => ds.includes(n[2]))?.[0], flat = () => by('w', 'x');
+  if(planNow()?.kind === 'kitchen_u' && !wallOf(room) && dy < dx / .36){ const c = 'wall_w_' + (dy <= dx * .36 ? 'b' : it.ax + it.bx < 1 ? 'a' : 'c'); if(open.some(n => n[0] === c)) return c; } // ㄷ자형을 한 장에 찍으면 정면이 B벽, 양옆이 A벽과 C벽
   return dy <= dx * .36 ? flat() : dx <= dy * .36 ? by('h') : by('d', 'x') || (dx > dy ? flat() : by('h'));
 }
 function drawNeed(){
@@ -1087,7 +1129,7 @@ function drawNeed(){
 function goNeed(c){
   const cur = items.find(i => i.id === sel), line = items.find(i => i.need === c && i.value == null);
   if(line && line !== cur) return pick(line.id);                       // 선은 있는데 값이 없으면 그 선을 골라 준다
-  if(cur?.type === 'dim' && cur.value == null){ if(cur.need !== c) change(() => { items = items.map(i => i.id === cur.id ? {...i, need: c} : i); }); return; } // 방금 그은 선의 이름을 바꾼다
+  if(cur?.type === 'dim' && cur.value == null){ if(cur.need !== c) change(() => { items = items.map(i => i.id === cur.id ? named(i, c) : i); }); return; } // 방금 그은 선의 이름을 바꾼다
   want = want === c ? null : c; setMode('dim'); pick(null); drawNeed();
 }
 /* 먼저 재고 나중에 확인할 때: 이미 적은 치수를 필수 치수와 맞춘다. 확실하지 않은 것은 비워 두고 사람이 고르게 한다 */
@@ -1095,22 +1137,27 @@ const lineDir = it => { const k = img ? img.naturalHeight / img.naturalWidth : 1
 function freeDims(){ // 같은 방에서 값은 있는데 아직 어느 필수 치수도 아닌 것
   const codes = new Set(needList(planNow()).map(n => n[0])); return roomItems().filter(i => i.type === 'dim' && i.value != null && !codes.has(i.need));
 }
-function giveNeeds(map, auto){ // map: 치수 id → 코드(null이면 이름을 뗀다). 다른 사진에 적은 치수면 그 사진에 저장한다
-  const put = l => l.map(i => { if(!map.has(i.id)) return i; const {need, needAuto, ...o} = i, c = map.get(i.id); return c ? {...o, need: c, ...(auto ? {needAuto: 1} : {})} : o; });
+function giveNeeds(map, auto){ // map: 치수 id → 코드 또는 [코드, 어느 쪽](null이면 이름을 뗀다). 다른 사진에 적은 치수면 그 사진에 저장한다
+  const put = l => l.map(i => { if(!map.has(i.id)) return i; const [c, as] = [map.get(i.id)].flat(), o = named(i, c, as); return c && auto ? {...o, needAuto: 1} : o; });
   const away = sibs.filter(x => x.items.some(i => map.has(i.id))); for(const x of away) Object.assign(x, {items: put(x.items), thumb: null});
   if(away.length) write(away.map(x => ['shots', x.id, {...x}]));
   if(items.some(i => map.has(i.id))) change(() => { items = put(items); }); else refresh();
 }
 function autoNeed(){
   const plan = planNow(), base = KINDS[plan?.kind]?.[1]; if(!base) return;
-  const have = new Set(roomItems().map(i => i.need)), free = freeDims(), map = new Map(), big = (a, b) => b.value - a.value, midX = i => (i.ax + i.bx) / 2, midY = i => (i.ay + i.by) / 2;
-  const fill = (type, dir, where) => { // 큰 값부터 고르고, 둘째는 첫째와 비슷할 때(80% 이상)만 쓴다. 그다음 사진에서의 위치로 왼쪽·오른쪽, 위·아래를 나눈다
+  const have = new Set(roomItems().map(i => i.need)), free = freeDims(), map = new Map(), big = (a, b) => b.value - a.value, midX = i => (i.ax + i.bx) / 2, wall = new Map([[room, items], ...sameRoom(sibs, room).map(x => [x.room, x.items])].flatMap(([r, l]) => l.map(i => [i.id, wallOf(r)]))), inRow = i => (wall.get(i.id) || '').charCodeAt(0) * 2 + midX(i) || midX(i), midY = i => (i.ay + i.by) / 2;
+  const fill = (type, dir, where, order = where) => { // 큰 값부터 고르고, 둘째는 첫째와 비슷할 때(80% 이상)만 쓴다. 그다음 사진에서의 위치로 왼쪽·오른쪽, 위·아래를 나눈다
     const codes = base.filter(n => n[2] === type), open = codes.filter(n => !have.has(n[0])); if(!open.length) return;
     const l = free.filter(i => !map.has(i.id) && lineDir(i) === dir).sort(big), top = l.filter(i => i.value >= l[0].value * .8).slice(0, open.length);
-    if(top.length === open.length) top.sort((a, b) => where(a) - where(b)).forEach((i, k) => map.set(i.id, open[k][0]));
+    if(top.length === open.length) top.sort((a, b) => order(a) - order(b)).forEach((i, k) => map.set(i.id, open[k][0]));
     else if(top.length) map.set(top[0].id, codes[where(top[0]) < .5 ? 0 : 1][0]);
   };
-  fill('w', 'w', midY); fill('h', 'h', midX); fill('x', 'd', midX); fill('d', 'd', midX);
+  const open = l => base.some(n => n[0] === 'wall_w_' + l) && !have.has('wall_w_' + l), give = (i, l) => { if(i && open(l)) map.set(i.id, 'wall_w_' + l); }, most = (dir, l, ok = () => true) => free.filter(i => lineDir(i) === dir && wall.get(i.id) === l && ok(i)).sort(big)[0], lone = !free.some(i => wall.get(i.id));
+  for(const l of 'abc') give(most('w', l) || most('d', l), l); // 방 이름에 벽이 적혀 있으면 그 벽으로 본다
+  if(lone && plan.kind === 'kitchen_i') give(most('w', ''), 'a');
+  if(lone && plan.kind === 'kitchen_u'){ give(most('w', ''), 'b'); give(most('d', '', i => midX(i) < .5), 'a'); give(most('d', '', i => midX(i) >= .5), 'c'); }
+  if(lone && plan.kind === 'kitchen_l'){ const two = [most('d', '', i => midX(i) < .5), most('d', '', i => midX(i) >= .5)], w = most('w', ''); if(w && !(two[0] && two[1])){ const d = two[0] || two[1]; if(d) give(d, midX(d) < midX(w) ? 'a' : 'b'), give(w, midX(d) < midX(w) ? 'b' : 'a'); } else { give(two[0], 'a'); give(two[1], 'b'); } }
+  fill('w', 'w', midY); fill('h', 'h', midX, inRow); fill('d', 'd', midX);
   if(map.size) giveNeeds(map, true);
 }
 let fitAt = null; // 맞출 값을 고르는 중인 필수 치수
@@ -1119,39 +1166,42 @@ function fillNeed(){
   const btn = (text, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); fillNeed(); }; return b; };
   $('needKind').replaceChildren(...Object.entries(KINDS).map(([k, [n]]) => btn(n, plan.kind === k, () => { fitAt = null; setPlan({...plan, kind: k}); autoNeed(); })), btn('확인 안 함', !plan.kind, () => setPlan({...plan, kind: ''})));
   $('needMore').hidden = !plan.kind; const autos = needList(plan).some(([c]) => its.some(i => i.need === c && i.needAuto));
-  $('needTip').textContent = !plan.kind ? '다 잰 뒤에 공간을 고르면, 적어 둔 치수와 견주어 빠진 곳을 알려 줍니다.' : autos ? '적어 둔 치수를 선 방향과 크기로 맞췄습니다. 아래에서 맞는지 보고, 틀리면 눌러서 바꾸세요.' : '이미 쟀는데 안 잼으로 나오면 눌러서 잰 값을 고르세요.';
+  $('needTip').textContent = !plan.kind ? '다 잰 뒤에 공간을 고르면, 적어 둔 치수와 견주어 빠진 곳을 알려 줍니다.' : (autos ? '적어 둔 치수를 선 방향과 크기로 맞췄습니다. 아래에서 맞는지 보고, 틀리면 눌러서 바꾸세요.' : '이미 쟀는데 안 잼으로 나오면 눌러서 잰 값을 고르세요.') + (/_[lu]$/.test(plan.kind) ? ' 벽 이름은 방 안에서 벽을 바라보고 왼쪽부터 A벽, B벽' + (plan.kind === 'kitchen_u' ? ', C벽' : '') + '입니다.' : '');
   $('needExtra').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => {
-    const m = countOf(plan, k), b = btn(m > 1 ? `${n} ${m}` : n, m > 0, () => setPlan({...plan, extra: m ? plan.extra.filter(x => x !== k) : [...plan.extra, k]})), tap = b.onclick;
+    const m = countOf(plan, k), b = btn(m > 1 ? `${n} ${m}개` : n, m > 0, () => setPlan({...plan, extra: m ? plan.extra.filter(x => x !== k) : [...plan.extra, k]})), tap = b.onclick;
     b.onclick = () => { tap(); if(!m) $('needMany').querySelector(`[data-k=${k}]`)?.scrollIntoView({block: 'nearest'}); }; return b; // 개수 칸이 가려져 있으면 보이게 올린다
   }));
   $('needMany').replaceChildren(...Object.entries(EXTRAS).filter(([k]) => countOf(plan, k)).map(([k, [n]]) => { // 고른 것의 개수
-    const m = countOf(plan, k), d = document.createElement('div'), t = document.createElement('b'), v = document.createElement('span'); d.className = 'many'; d.dataset.k = k; t.textContent = n; v.textContent = m;
+    const m = countOf(plan, k), d = document.createElement('div'), t = document.createElement('b'), v = document.createElement('span'); d.className = 'many'; d.dataset.k = k; t.textContent = n; v.textContent = m; if(m > 1){ const s = document.createElement('small'); s.textContent = '왼쪽부터 1번'; t.append(s); }
     const step = (text, say, to) => { const b = btn(text, false, () => setPlan({...plan, extra: [...plan.extra.filter(x => x !== k), ...Array(to).fill(k)]})); b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', `${n} ${say}`); b.disabled = to < 1 || to > 9; return b; };
     d.append(t, step('-', '하나 빼기', m - 1), v, step('+', '하나 더하기', m + 1)); return d;
   }));
   const free = freeDims();
-  $('needRows').replaceChildren(...needList(plan).flatMap(([c, n, d]) => {
+  $('needRows').replaceChildren(...needList(plan).flatMap(([c, n, d, o]) => {
     const it = its.find(i => i.need === c && i.value != null), line = its.some(i => i.need === c), b = document.createElement('button'), t = document.createElement('b'), v = document.createElement('span'), measure = () => { fitAt = null; $('dNeed').close(); if(want !== c) goNeed(c); };
-    b.className = 'needrow' + (it ? ' ok' : ''); t.textContent = n; v.textContent = it ? label(it) : line ? '값 없음' : '안 잼'; b.append(t, v);
+    b.className = 'needrow' + (it ? ' ok' : ''); t.textContent = it ? nameOf(it) : n; v.textContent = it ? label(it) : line ? '값 없음' : o?.opt ? '필요하면 재기' : '안 잼'; if(o?.opt) b.classList.add('opt1'); b.append(t, v);
     if(it?.needAuto){ const m = document.createElement('small'); m.textContent = '자동으로 맞춤'; t.append(m); }
     const many = it || (free.length && !line); if(!many){ b.onclick = measure; return [b]; }
     const open = fitAt === c; b.setAttribute('aria-expanded', open); b.onclick = () => { fitAt = open ? null : c; fillNeed(); $('needRows').querySelector('.fit')?.scrollIntoView({block: 'nearest'}); };
     if(!open) return [b];
     const box = document.createElement('div'), dir = d === 'x' ? 'd' : d, name = {w: '가로', h: '세로', d: '비스듬히'}; box.className = 'fit';
-    const chip = (text, on, fn) => { const k = btn(text, on, fn); box.append(k); return k; }, pickIt = i => { fitAt = null; const map = new Map(); if(it) map.set(it.id, null); if(i) map.set(i.id, c); giveNeeds(map, false); };
+    const chip = (text, on, fn) => { const k = btn(text, on, fn); box.append(k); return k; }, pickIt = i => { fitAt = null; const map = new Map(); if(it) map.set(it.id, null); if(i) map.set(i.id, c); giveNeeds(map, false); if(i && o?.v) fitAt = c; };
     if(it) chip(`${name[lineDir(it)]} ${label(it)}`, true, () => pickIt(it));
     for(const i of [...free].sort((a, b) => (lineDir(b) === dir) - (lineDir(a) === dir))) chip([`${name[lineDir(i)]} ${label(i)}`, i.memo].filter(Boolean).join(' · '), false, () => pickIt(i));
     if(it) chip('아직 안 잼', false, () => pickIt(null)); else { const k = chip('지금 재기', false, () => {}); k.onclick = measure; }
-    return [b, box];
+    if(!it || !o?.v) return [b, box];
+    const side = document.createElement('div'); side.className = 'fit side'; side.append(...o.v.map(([k, t]) => btn(t.slice(0, t.indexOf('에서') + 2), it.as === k, () => giveNeeds(new Map([[it.id, [c, k]]]), false)))); // 어느 벽에서 쟀는지 고른다
+    return [b, side, box];
   }));
 }
 $('needAll').onclick = () => { pick(null); fitAt = null; fillNeed(); $('dNeed').showModal(); };
 $('needOff').onclick = () => $('dNeed').close();
+const optKey = (c, as) => (c || '') + (c && as ? '|' + as : '');
 function fillNames(it){ // 값 적는 창의 치수 이름. 확인을 켠 방에서만 보인다
   const list = needList(planNow()), box = $('vneed'); box.hidden = !list.length; if(!list.length) return;
   const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
-  if(it.need && !list.some(n => n[0] === it.need)) list.push([it.need, needName(it.need)]);
-  box.replaceChildren(opt('', '이름 없음'), ...list.map(n => opt(n[0], n[1]))); box.value = it.need || '';
+  const all = list.flatMap(([c, n, , o]) => o?.v ? o.v.map(([k, t]) => [optKey(c, k), t]) : [[c, n]]), now = optKey(it.need, it.as); if(now && !all.some(x => x[0] === now)) all.push([now, nameOf(it)]);
+  box.replaceChildren(opt('', '이름 없음'), ...all.map(x => opt(...x))); box.value = now;
 }
 
 /* ── 치수표 ── */
@@ -1167,7 +1217,7 @@ function refresh(){
   const d = dims(), n = notes(), miss = d.filter(i => i.value == null).length;
   $('cnt').textContent = d.length || '';
   $('tEmpty').hidden = d.length > 0; $('noteHead').hidden = !n.length; $('bUndo').disabled = !undo.length;
-  $('dimRows').replaceChildren(...d.map((i, k) => rowOf(k + 1, [needName(i.need), i.memo].filter(Boolean).join(' · '), i)));
+  $('dimRows').replaceChildren(...d.map((i, k) => rowOf(k + 1, [nameOf(i), i.memo].filter(Boolean).join(' · '), i)));
   $('noteRows').replaceChildren(...n.map(i => rowOf('', i.text, i)));
   $('missing').hidden = !miss; $('missing').textContent = `값을 적지 않은 치수가 ${miss}개 있습니다.`;
   $('bJpg').disabled = !items.length; $('bCsv').disabled = !items.length;
@@ -1205,7 +1255,7 @@ async function download(blob, name){
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
-  say(`${name} 저장을 시작했습니다. 휴대폰의 다운로드 폴더(아이폰은 파일 앱)에 들어왔는지 확인하세요.`);
+  say(`${name} 저장을 시작했습니다. 다운로드 폴더(아이폰은 파일 앱)에 들어왔는지 확인하세요.`);
   return true;
 }
 const unit = (w, h) => Math.max(w / 375, h / 600) * SIZES[size][1];
@@ -1219,7 +1269,7 @@ function makeCsv(){
   const q = v => { let s = v == null ? '' : String(v); if(typeof v !== 'number' && /^[=+\-@\t]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
   const day = iso => { if(!iso) return ''; const d = new Date(iso); return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`; };
   const pic = fileName('실측사진', 'jpg'), rows = [['번호','종류','현장','방','치수 이름','잰 값(mm)','마감재(mm)','메모','잰 날짜','사진 파일','항목 코드']];
-  dims().forEach((d, i) => rows.push([i + 1, '치수', site.name, room.trim(), needName(d.need), d.value, /^[+-]\d+$/.test(d.adj) ? Number(d.adj) : d.adj, d.memo, day(d.measuredAt), pic, d.need || '']));
+  dims().forEach((d, i) => rows.push([i + 1, '치수', site.name, room.trim(), nameOf(d), d.value, /^[+-]\d+$/.test(d.adj) ? Number(d.adj) : d.adj, d.memo, day(d.measuredAt), pic, codeOf(d)]));
   notes().forEach(n => rows.push(['', '메모', site.name, room.trim(), '', '', '', n.text, '', pic, '']));
   return new Blob(['\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n') + '\r\n'], {type:'text/csv;charset=utf-8'});
 }
@@ -1243,7 +1293,7 @@ async function route(){
   const i = sh && sh.site === s ? await photoOf(p) : null;
   if(n !== turnNo) return;
   cancelAct(); undo = []; sel = pending = want = null; sibs = [];
-  if(i){ site = st; shot = sh; img = i; last = {id: p, img}; items = sh.items; room = $('room').value = sh.room; $('saved').textContent = ''; openWork(); return loadSibs(n); }
+  if(i){ site = st; shot = renew(sh); img = i; last = {id: p, img}; items = shot.items; room = $('room').value = sh.room; $('saved').textContent = ''; openWork(); return loadSibs(n); }
   img = shot = null; items = []; room = ''; await allSaved(); if(n !== turnNo) return;
   if(st) await openSite(st, n); else await openHome(n);
 }
@@ -1290,7 +1340,7 @@ $('askNo').onclick = () => $('dAsk').close();
 $('askYes').onclick = () => { $('dAsk').close(); onYes?.(); onYes = null; };
 
 /* ── 현장 한 곳의 사진 ── */
-const shotsOf = async id => (await all('shots')).filter(x => x.site === id).sort(byMade);
+const shotsOf = async id => (await all('shots')).filter(x => x.site === id).sort(byMade).map(renew);
 let scrolled = {id: '', y: 0};
 $('siteScroll').onscroll = () => { if(site && !$('site').hidden) scrolled = {id: site.id, y: $('siteScroll').scrollTop}; };
 async function openSite(s, n){
@@ -1334,7 +1384,8 @@ function leftBy(shots){ // 방마다 남은 것. 방 이름이 없는 사진은 
     const left = needLeft(planIn(shots, x), g.flatMap(y => y.items)), codes = new Set(left.map(n => n[0]));
     const blank = g.flatMap(y => y.items.filter(i => i.type === 'dim' && i.value == null && !codes.has(i.need)).map(() => y)), what = left.map(n => n[1]);
     if(blank.length) what.push(`값을 적지 않은 선 ${blank.length}개`);
-    if(what.length) rows.push({id: (left.length ? x : blank[0]).id, name: x.room.trim() || '방 이름 없음', what: what.join(', ')});
+    const there = g.find(y => codes.has('wall_w_' + wallOf(y.room))) || x; // 폭을 안 잰 벽의 사진이 있으면 그 사진으로 보낸다
+    if(what.length) rows.push({id: (left.length ? there : blank[0]).id, name: spaceOf(x.room) || '방 이름 없음', what: what.join(', ')});
   }
   return rows;
 }
@@ -1345,14 +1396,14 @@ async function setDone(at){
 $('doneBtn').onclick = async () => {
   const s = site, shots = await shotsOf(s.id); if(site !== s || $('site').hidden || $('dDone').open) return;
   const rows = leftBy(shots), rooms = new Set(), off = shots.filter(x => { // 치수는 적었는데 빠진 치수를 아직 확인하지 않은 방
-    const r = x.room.trim(); if(planIn(shots, x) || (r && rooms.has(r)) || !x.items.some(i => i.type === 'dim')) return false; rooms.add(r); return true;
+    const r = spaceOf(x.room); if(planIn(shots, x) || (r && rooms.has(r)) || !x.items.some(i => i.type === 'dim')) return false; rooms.add(r); return true;
   }), n = shots.flatMap(x => x.items).filter(i => i.type === 'dim' && i.value != null).length;
   $('doneT').textContent = rows.length ? '아직 안 잰 곳이 있습니다' : off.length ? '빠진 치수를 확인해 보세요' : '실측을 완료할까요?';
   $('doneTxt').textContent = `사진 ${shots.length}장, 적은 치수 ${n}개입니다.` + (rows.length || off.length ? ' 방을 누르면 그 사진으로 갑니다.' : shots.some(x => needList(planIn(shots, x)).length) ? ' 빠진 치수가 없습니다.' : '');
-  $('doneRows').replaceChildren(...[...rows, ...off.map(x => ({id: x.id, name: x.room.trim() || '방 이름 없음', what: '빠진 치수 확인하기', ask: 1}))].map(x => { const b = document.createElement('button'), t = document.createElement('b'), m = document.createElement('span'); t.textContent = x.name; m.textContent = x.what; b.append(t, m); if(x.ask) b.className = 'ask1'; b.onclick = async () => { $('dDone').close(); await go(`#/${s.id}/${x.id}`); if(x.ask && shot?.id === x.id && !$('work').hidden) $('needAll').click(); }; return b; }));
+  $('doneRows').replaceChildren(...[...rows, ...off.map(x => ({id: x.id, name: spaceOf(x.room) || '방 이름 없음', what: '빠진 치수 확인하기', ask: 1}))].map(x => { const b = document.createElement('button'), t = document.createElement('b'), m = document.createElement('span'); t.textContent = x.name; m.textContent = x.what; b.append(t, m); if(x.ask) b.className = 'ask1'; b.onclick = async () => { $('dDone').close(); await go(`#/${s.id}/${x.id}`); if(x.ask && shot?.id === x.id && !$('work').hidden) $('needAll').click(); }; return b; }));
   const stay = () => $('dDone').close(), end = async () => {
     if(!await setDone(Date.now())) return stay();
-    $('doneT').textContent = '실측을 완료했습니다'; $('doneTxt').textContent = '현장 목록에 실측 완료로 표시됩니다. 사진은 이 휴대폰에만 있으니 공유하거나 저장해 두세요.'; $('doneRows').replaceChildren();
+    $('doneT').textContent = '실측을 완료했습니다'; $('doneTxt').textContent = '현장 목록에 실측 완료로 표시됩니다. 사진은 이 기기에만 있으니 공유하거나 저장해 두세요.'; $('doneRows').replaceChildren();
     $('doneA').textContent = '사진 공유'; $('doneB').textContent = '닫기'; $('doneA').onclick = () => { stay(); $('bShare').click(); }; $('doneB').onclick = stay;
   };
   $('doneA').textContent = rows.length ? '더 재기' : '완료하기'; $('doneB').textContent = rows.length ? '이대로 완료하기' : '취소';
@@ -1408,7 +1459,7 @@ async function share(only){ // only: 고른 사진의 id 모음. 없으면 현�
 }
 $('shareSave').onclick = async () => {
   const fs = shareFiles; for(const f of fs){ if(!await download(f, f.name)) return; await new Promise(r => setTimeout(r, 400)); }
-  shared = true; $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 휴대폰의 다운로드 폴더를 확인하세요.`;
+  shared = true; $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 다운로드 폴더를 확인하세요.`;
 };
 $('shareNo').onclick = () => $('dShare').close();
 $('dShare').addEventListener('close', () => { shareNo++; shareFiles = []; $('shareBtns').replaceChildren(); if(shared && picking) history.back(); shared = false; }); // 보냈으면 고르기도 끝낸다
