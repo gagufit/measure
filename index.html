@@ -70,6 +70,18 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .picking .grid [aria-pressed=true] .tick{background:var(--tape);border-color:var(--ont);color:var(--ont)}
 .picking .grid [aria-pressed=true] .pic{outline:4px solid var(--tape)}
 .tick svg{stroke-width:3}
+#doneRow{display:flex;align-items:center;gap:8px;flex:none;padding:12px 12px 0;border-top:1px solid var(--line)}
+#doneRow:not([hidden])~.bar{border-top:0}
+#doneRow .btn{flex:1;background:none;border:1px solid var(--edge)}
+#doneRow p{display:flex;align-items:center;gap:8px;flex:1;min-height:44px;padding-left:4px;font-weight:600}
+#doneRow p svg{color:var(--good);stroke-width:2.5}
+#doneRow .txt{min-height:44px;padding:0 12px;color:var(--mute);font-size:15px;font-weight:600}
+.sites .fin{color:var(--ink);font-weight:600}
+#doneRows{max-height:40dvh;overflow-y:auto;margin:0 0 20px}
+#doneRows:empty{display:none}
+#doneRows button{display:block;width:100%;min-height:52px;padding:10px 0;text-align:left;border-bottom:1px solid var(--line)}
+#doneRows b,#doneRows span{display:block}
+#doneRows span{font-size:14px;color:var(--warn)}
 #siteErr:not(:empty){flex:none;padding:12px 16px 0}
 .fine{margin-top:24px;font-size:14px;color:var(--mute)}
 .del{display:block;min-height:48px;margin-top:40px;color:var(--warn);font-size:14px;text-align:left}
@@ -219,6 +231,11 @@ dialog h2{font-size:18px;line-height:1.35}
     <button class="del" id="siteDel">이 현장 지우기</button>
   </div>
   <p class="warn" id="siteErr" role="alert"></p>
+  <div id="doneRow" hidden>
+    <button class="btn" id="doneBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>실측 완료</button>
+    <p id="doneP" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span id="doneDay"></span></p>
+    <button class="txt" id="doneOff" hidden>완료 풀기</button>
+  </div>
   <div class="bar" id="barSite">
     <button class="btn main" id="bCam">사진 찍기</button>
     <button class="btn" id="bGal">불러오기</button>
@@ -335,6 +352,13 @@ dialog h2{font-size:18px;line-height:1.35}
     <p><input type="text" id="siteTxt" maxlength="30" autocomplete="off" enterkeyhint="done" aria-label="현장 이름" placeholder="현장 이름 (예: 연습 현장)"></p>
     <div class="two"><button class="btn main" id="siteOk"></button><button type="button" class="btn" id="siteNo">취소</button></div>
   </form>
+</dialog>
+
+<dialog class="ask" id="dDone" aria-labelledby="doneT">
+  <h2 id="doneT" tabindex="-1"></h2>
+  <p id="doneTxt" role="status"></p>
+  <div id="doneRows"></div>
+  <div class="two"><button class="btn main" id="doneA"></button><button class="btn" id="doneB"></button></div>
 </dialog>
 
 <dialog class="ask" id="dShare" aria-labelledby="shareT">
@@ -524,7 +548,7 @@ function wrap(g, text, max){
   }
   return lines;
 }
-// 선 가운데에 값만 놓고, 메모가 있으면 그 위에 작게 놓는다
+// 선 가운데에 값만 놓고, 메모가 있으면 그 위에 작게 놓는다. 다른 것과 겹치면 layDims가 s.put으로 자리를 옮긴다
 function dimShape(g, it, R, u, plan = planNow()){
   const a = at(R, it.ax, it.ay), b = at(R, it.bx, it.by), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const st = look(it), s = {a, b, len, st, col: COLORS[st.color] || COLORS.red, nx: -(b[1] - a[1]) / len, ny: (b[0] - a[0]) / len};
@@ -535,12 +559,49 @@ function dimShape(g, it, R, u, plan = planNow()){
   g.font = `700 ${16 * u}px ${FONT}`; const wv = g.measureText(s.v).width + 10 * u, hv = 21 * u, hm = s.lines.length * 15 * u;
   const w = Math.max(wm + 6 * u, wv), h = hv + hm, vert = Math.abs(s.nx) > .5;
   // 화살표가 보일 만큼 선이 길면 선 가운데에, 짧으면 선 옆에 놓는다
-  const need = Math.abs(s.ny) * wv + Math.abs(s.nx) * h + 34 * u, on = len >= need, t = on ? clamp(it.t, need / 2 / len, 1 - need / 2 / len) : it.t;
-  let cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t - (on && !vert ? hm / 2 : 0);
-  if(!on){ const off = (Math.abs(s.nx) * w + Math.abs(s.ny) * h) / 2 + 7 * u, d = (s.ny > 0 || (s.ny === 0 && s.nx < 0)) ? 1 : -1; cx += s.nx * off * d; cy += s.ny * off * d; }
-  const x = s.box = inside(R, {x: cx - w / 2, y: cy - h / 2, w, h});
-  s.gap = {x: x.x + (w - wv) / 2, y: x.y + hm, w: wv, h: hv}; // 값이 놓인 자리. 선은 여기와 메모 자리에서 끊는다
+  const need = Math.abs(s.ny) * wv + Math.abs(s.nx) * h + 34 * u, low = (s.ny > 0 || (s.ny === 0 && s.nx < 0)) ? 1 : -1, thick = Math.abs(s.nx) * w + Math.abs(s.ny) * h;
+  s.fits = len >= need; s.t = it.t ?? .5;
+  s.put = (t, side, ring = 1) => { // side 0: 선 위, 1과 -1: 선의 양옆. ring: 선에서 몇 칸 떨어지는지
+    if(!side) t = clamp(t, need / 2 / len, 1 - need / 2 / len);
+    s.foot = side ? [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] : null;
+    let cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t - (!side && !vert ? hm / 2 : 0);
+    if(side){ const off = (thick / 2 + 7 * u + (ring - 1) * (thick + 3 * u)) * low * side; cx += s.nx * off; cy += s.ny * off; }
+    const x = s.box = inside(R, {x: cx - w / 2, y: cy - h / 2, w, h});
+    s.gap = {x: x.x + (w - wv) / 2, y: x.y + hm, w: wv, h: hv}; // 값이 놓인 자리. 선은 여기와 메모 자리에서 끊는다
+  };
+  s.put(s.t, s.fits ? 0 : 1);
   return s;
+}
+// 두 네모가 겹친 정도. 0이면 겹치지 않고, 1이면 작은 쪽이 모두 가려진다
+const overlap = (a, b) => { const w = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x), h = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y); return w > 0 && h > 0 ? w * h / Math.min(a.w * a.h, b.w * b.h) : 0; };
+function crosses(p, q, b, m){ // 선 p-q가 네모 b를 지나가는지. m만큼은 스쳐도 봐준다
+  let lo = 0, hi = 1;
+  for(const [o, d, min, max] of [[p[0], q[0] - p[0], b.x + m, b.x + b.w - m], [p[1], q[1] - p[1], b.y + m, b.y + b.h - m]]){
+    if(Math.abs(d) < 1e-6){ if(o < min || o > max) return false; continue; }
+    const t1 = (min - o) / d, t2 = (max - o) / d; lo = Math.max(lo, Math.min(t1, t2)); hi = Math.min(hi, Math.max(t1, t2)); if(lo > hi) return false;
+  }
+  return true;
+}
+// 치수들의 자리를 함께 정한다. 선은 그대로 두고, 겹치는 숫자만 선을 따라 밀거나 선 옆으로 비킨다. 먼저 그은 것이 먼저 자리를 잡는다
+function layDims(g, list, R, u, {room, plan}){
+  const all = list.filter(i => i.type === 'dim').map(i => [i, dimShape(g, i, R, u, plan)]), ds = all.map(x => x[1]).filter(s => s.box), done = [];
+  const solid = list.filter(i => i.type === 'note' && i.text.trim()).map(i => noteShape(g, i, R, u).box), rb = roomBox(g, R, u, room); if(rb) solid.push(rb);
+  for(const s of ds){
+    const bad = side => { let c = 0; for(const b of done){ const o = overlap(s.box, b); if(o) c += 100 + 100 * o; } for(const b of solid){ const o = overlap(s.box, b); if(o) c += 60 + 60 * o; } for(const d of ds) if(d !== s) c += crosses(d.a, d.b, s.box, 2 * u) ? 14 : side && crosses(d.a, d.b, s.box, -4 * u) ? 7 : 0; return c; }; // 선 옆에 놓을 때는 다른 선의 값으로 읽히지 않게 바짝 붙는 자리도 피한다
+    let best = bad(!s.fits);
+    if(best){
+      const home = s.box, tries = []; let win = [s.t, s.fits ? 0 : 1, 1];
+      if(s.fits) for(let k = 1; k <= 12; k++) tries.push([s.t + k * .04, 0, 1], [s.t - k * .04, 0, 1]);
+      for(const ring of [1, 2, 3]) for(const t of [.5, .35, .65, .2, .8, .05, .95]) tries.push([t, 1, ring], [t, -1, ring]);
+      for(const [t, side, ring] of tries){
+        s.put(t, side, ring); const c = bad(side) + Math.hypot(s.box.x - home.x, s.box.y - home.y) / (24 * u) + (side ? 1 + (ring - 1) * 9 + (crosses(s.a, s.b, s.box, 2 * u) ? 6 : 0) : 0);
+        if(c < best - 1e-6){ best = c; win = [t, side, ring]; }
+      }
+      s.put(...win); if(win[1] && (win[2] > 1 || ds.some(d => d !== s && crosses(d.a, d.b, s.box, -4 * u)))) s.lead = s.foot; // 멀거나 다른 선에 가까우면 제 선과 가는 선으로 잇는다
+    }
+    done.push(s.box);
+  }
+  return new Map(all.map(([i, d]) => [i.id, d]));
 }
 function noteShape(g, it, R, u){
   g.font = `600 ${13 * u}px ${FONT}`;
@@ -570,6 +631,9 @@ function drawLine(g, s, R, u, on){
   g.restore();
   if(on) for(const p of [s.a, s.b]){ g.beginPath(); g.arc(p[0], p[1], 12 * u, 0, 7); g.fillStyle = 'rgba(37,99,235,.25)'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.stroke(); }
 }
+function drawLead(g, s, u){ // 멀리 비킨 숫자를 제 치수선과 잇는 가는 선. 점이 찍힌 선이 그 숫자의 선이다
+  const p = s.lead; if(!p) return; const x = clamp(p[0], s.box.x, s.box.x + s.box.w), y = clamp(p[1], s.box.y, s.box.y + s.box.h); for(const [c, w] of [[halo(s.col), 3 * u], [s.col[1], 1.2 * u]]){ g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.moveTo(...p); g.lineTo(x, y); g.stroke(); g.beginPath(); g.arc(p[0], p[1], (w > 2 * u ? 4 : 3) * u, 0, 7); g.fillStyle = c; g.fill(); }
+}
 const halo = c => c[2] ? 'rgba(20,23,26,.85)' : 'rgba(255,255,255,.9)';
 function drawValue(g, s, u, on){
   if(!s.box) return;
@@ -585,9 +649,12 @@ function drawNote(g, it, R, u, on){
   g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = `600 ${13 * u}px ${FONT}`; g.lineJoin = 'round'; g.lineWidth = 3.5 * u; g.strokeStyle = halo(col); g.fillStyle = col[1];
   s.lines.forEach((l, i) => { const x = b.x + 8 * u, y = b.y + (18 + i * 18) * u; if(!st.box) g.strokeText(l, x, y); g.fillText(l, x, y); });
 }
-function drawRoom(g, R, u, room){ // 방 이름은 사진 왼쪽 아래에
-  const t = room.trim(); if(!t) return;
-  g.font = `700 ${15 * u}px ${FONT}`; const w = g.measureText(t).width + 18 * u, h = 28 * u, x = R.x + 8 * u, y = R.y + R.h - h - 8 * u;
+function roomBox(g, R, u, room){ // 방 이름은 사진 왼쪽 아래에
+  const t = room.trim(); if(!t) return null;
+  g.font = `700 ${15 * u}px ${FONT}`; const h = 28 * u; return {x: R.x + 8 * u, y: R.y + R.h - h - 8 * u, w: g.measureText(t).width + 18 * u, h};
+}
+function drawRoom(g, R, u, room){
+  const b = roomBox(g, R, u, room), t = room.trim(); if(!b) return; const {x, y, w, h} = b;
   roundRect(g, x, y, w, h, 5 * u); g.fillStyle = INK; g.fill();
   g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillText(t, x + 9 * u, y + 19.5 * u);
 }
@@ -600,10 +667,11 @@ const now = () => ({img, items, room, plan: planNow()});
 function drawAll(g, R, u, live, {img, items, room, plan} = now()){
   g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u, room);
   // 새로 긋거나 고치는 중인 것은 목록의 원래 것 대신 보여 준다
-  const list = live && pending ? items.filter(i => i.id !== pending.id).concat(pending) : items;
+  const list = !live || !pending ? items : items.some(i => i.id === pending.id) ? items.map(i => i.id === pending.id ? pending : i) : items.concat(pending);
   // 다른 선이 숫자를 가리지 않게 선을 모두 그린 다음 숫자를 쓴다
-  const ds = list.filter(i => i.type === 'dim').map(i => [dimShape(g, i, R, u, plan), live && !styling && (i.id === sel || i === pending)]);
+  const at2 = layDims(g, list, R, u, {room, plan}), ds = list.filter(i => i.type === 'dim').map(i => [at2.get(i.id), live && !styling && (i.id === sel || i === pending)]);
   for(const [d, on] of ds) drawLine(g, d, R, u, on);
+  for(const [d] of ds) drawLead(g, d, u);
   for(const [d, on] of ds) drawValue(g, d, u, on);
   for(const i of list) if(i.type === 'note'){ if(i.text.trim()) drawNote(g, i, R, u, live && !styling && (i.id === sel || i === pending)); else if(i === pending) drawSpot(g, at(R, i.x, i.y)); }
 }
@@ -670,13 +738,13 @@ function distLine(p, a, b){
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
 function findAt(p){ // 누른 자리에 있는 것: 이름표와 메모 먼저, 그다음 선
-  const R = rect(), u = SIZES[size][1]; let line = null, best = 16;
+  const R = rect(), u = SIZES[size][1], lay = layDims(ctx, items, R, u, now()); let line = null, best = 16;
   for(const it of [...items].reverse()){
     if(it.type === 'note'){ if(hitBox(noteShape(ctx, it, R, u).box, p, 4)) return {it, label:true}; }
   }
   for(const it of [...items].reverse()){
     if(it.type !== 'dim') continue;
-    const s = dimShape(ctx, it, R, u);
+    const s = lay.get(it.id);
     if(hitBox(s.box, p, 4)) return {it, label:true};
     const d = distLine(p, s.a, s.b); if(d < best){ best = d; line = it; }
   }
@@ -699,7 +767,7 @@ cv.addEventListener('pointerdown', e => {
   const cur = items.find(i => i.id === sel);
   if(cur?.type === 'dim'){
     const R = rect(), ends = [['a', at(R, cur.ax, cur.ay)], ['b', at(R, cur.bx, cur.by)]].map(([k, q]) => [k, Math.hypot(q[0] - p[0], q[1] - p[1])]).sort((m, n) => m[1] - n[1]);
-    const box = dimShape(ctx, cur, R, SIZES[size][1]).box;
+    const box = layDims(ctx, items, R, SIZES[size][1], now()).get(cur.id).box;
     if(ends[0][1] < (hitBox(box, p, 0) ? 12 : 28)){ act = {kind:'end', k: ends[0][0], it: cur, p, before: {...cur}, undo: JSON.stringify(items)}; return; }
   }
   act = {kind:'wait', p, hit: findAt(p)};
@@ -1157,6 +1225,7 @@ async function openHome(n){
   const rows = list.map(s => { const h = shots.filter(x => x.site === s.id); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => b.at - a.at);
   site = null; clearPics();
   $('siteRows').replaceChildren(...rows.map(({s, h, at}) => card(picture(h.find(x => x.thumb)?.thumb), s.name, `사진 ${h.length}장 · ${dayText(at)}`, () => go('#/' + s.id))));
+  rows.forEach(({s}, k) => { if(s.done){ const m = document.createElement('span'); m.className = 'fin'; m.textContent = ' · 실측 완료'; $('siteRows').children[k].querySelector('small').append(m); } });
   $('homeEmpty').hidden = list.length > 0; laserUi(); show('home');
 }
 async function addSite(name){
@@ -1209,6 +1278,42 @@ $('siteDel').onclick = async () => {
   });
 };
 
+/* ── 실측 완료. 안 잰 치수를 방별로 알려 주고, 완료하면 현장 목록에 표시한다 ── */
+function drawDone(){
+  const at = site?.done; $('doneRow').hidden = !!picking || !$('shotGrid').children.length;
+  $('doneBtn').hidden = !!at; $('doneP').hidden = $('doneOff').hidden = !at; $('doneDay').textContent = at ? `${dayText(at)} 실측 완료` : '';
+}
+function leftBy(shots){ // 방마다 남은 것. 방 이름이 없는 사진은 한 장씩 따로 본다
+  const seen = new Set(), rows = [];
+  for(const x of shots){
+    if(seen.has(x.id)) continue; const mates = sameRoom(shots, x.room), g = mates.length ? mates : [x]; g.forEach(y => seen.add(y.id));
+    const left = needLeft(planIn(shots, x), g.flatMap(y => y.items)), codes = new Set(left.map(n => n[0]));
+    const blank = g.flatMap(y => y.items.filter(i => i.type === 'dim' && i.value == null && !codes.has(i.need)).map(() => y)), what = left.map(n => n[1]);
+    if(blank.length) what.push(`값을 적지 않은 선 ${blank.length}개`);
+    if(what.length) rows.push({id: (left.length ? x : blank[0]).id, name: x.room.trim() || '방 이름 없음', what: what.join(', ')});
+  }
+  return rows;
+}
+async function setDone(at){
+  const s = {...site}; if(at) s.done = at; else delete s.done;
+  if(!await write([['sites', s.id, s]])) return false; if(site?.id === s.id){ site = s; drawDone(); } return true;
+}
+$('doneBtn').onclick = async () => {
+  const s = site, shots = await shotsOf(s.id); if(site !== s || $('site').hidden || $('dDone').open) return;
+  const rows = leftBy(shots), off = shots.filter(x => !needList(planIn(shots, x)).length).length, n = shots.flatMap(x => x.items).filter(i => i.type === 'dim' && i.value != null).length;
+  $('doneT').textContent = rows.length ? '아직 안 잰 곳이 있습니다' : '실측을 완료할까요?';
+  $('doneTxt').textContent = `사진 ${shots.length}장, 적은 치수 ${n}개입니다.` + (rows.length ? ' 누르면 그 사진으로 갑니다.' : '') + (off ? ` 빠진 치수 확인을 켜지 않은 사진 ${off}장은 빠진 곳을 알 수 없습니다.` : rows.length ? '' : ' 빠진 치수가 없습니다.');
+  $('doneRows').replaceChildren(...rows.map(x => { const b = document.createElement('button'), t = document.createElement('b'), m = document.createElement('span'); t.textContent = x.name; m.textContent = x.what; b.append(t, m); b.onclick = () => { $('dDone').close(); go(`#/${s.id}/${x.id}`); }; return b; }));
+  const stay = () => $('dDone').close(), end = async () => {
+    if(!await setDone(Date.now())) return stay();
+    $('doneT').textContent = '실측을 완료했습니다'; $('doneTxt').textContent = '현장 목록에 실측 완료로 표시됩니다. 사진은 이 휴대폰에만 있으니 공유하거나 저장해 두세요.'; $('doneRows').replaceChildren();
+    $('doneA').textContent = '사진 공유'; $('doneB').textContent = '닫기'; $('doneA').onclick = () => { stay(); $('bShare').click(); }; $('doneB').onclick = stay;
+  };
+  $('doneA').textContent = rows.length ? '더 재기' : '완료하기'; $('doneB').textContent = rows.length ? '이대로 완료하기' : '취소';
+  $('doneA').onclick = rows.length ? stay : end; $('doneB').onclick = rows.length ? end : stay; $('dDone').showModal();
+};
+$('doneOff').onclick = () => setDone(0);
+
 /* ── 공유할 사진 고르기. 공유를 누르면 들어오고, 휴대폰의 뒤로 가기로도 빠져나간다 ── */
 let picking = null; // 고른 사진의 id 모음. 고르는 중이 아니면 null
 function setPicking(v){
@@ -1218,6 +1323,7 @@ function setPicking(v){
   $('pickOff').hidden = $('barPick').hidden = !on;
   $('siteName').textContent = on ? '공유할 사진을 고르세요' : site.name;
   for(const b of $('shotGrid').querySelectorAll('button')) on ? b.setAttribute('aria-pressed', v.has(b.dataset.id)) : b.removeAttribute('aria-pressed');
+  drawDone();
   $('shareAll').textContent = `전체 ${all}장 공유`; $('sharePick').textContent = v?.size ? `고른 ${v.size}장 공유` : '선택 공유'; $('sharePick').disabled = !v?.size;
 }
 function togglePick(id){ picking.has(id) ? picking.delete(id) : picking.add(id); setPicking(picking); }
