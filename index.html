@@ -53,8 +53,9 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;str
 #hint{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:center;pointer-events:none}
 #hint span{background:rgba(12,14,16,.82);color:#fff;font-size:14px;line-height:1.4;padding:8px 12px;border-radius:8px;text-align:center}
 #fit{position:absolute;right:12px;bottom:12px;background:rgba(12,14,16,.82);color:#fff;font-size:14px;font-weight:600;padding:0 14px;min-height:44px;border-radius:8px}
-.room{flex:none;padding:8px 12px;border-bottom:1px solid var(--line)}
-.room input{min-height:44px;padding:8px 14px}
+.room{display:flex;gap:8px;flex:none;padding:8px 12px;border-bottom:1px solid var(--line)}
+.room input{flex:1;min-height:44px;padding:8px 14px}
+.room button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600}
 .bar{display:flex;gap:8px;padding:10px 12px max(10px,env(safe-area-inset-bottom));flex:none;border-top:1px solid var(--line)}
 .bar .btn{flex:1;padding-inline:8px}
 .bar .tool[aria-pressed=true]{background:var(--tape);color:#14171a}
@@ -135,7 +136,7 @@ dialog h2{font-size:18px;line-height:1.35}
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
-    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 안방)"></div>
+    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 안방)"><button id="bSize"></button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기">돌리기</button></div>
     <div id="stage">
       <canvas id="cv" aria-label="치수를 적는 사진. 적은 내용은 치수표 탭에서도 고칠 수 있습니다."></canvas>
       <div id="hint" aria-live="polite"><span></span></div>
@@ -217,6 +218,7 @@ const $ = id => document.getElementById(id);
 let img = null, photoBlob = null;            // 화면에 올린 사진
 let items = [], room = '', undo = [];          // room: 방 이름. 사진마다 하나
 let sel = null, pending = null, mode = 'dim';
+const SIZES = [['작게', .8], ['보통', 1], ['크게', 1.35]]; let size = 1; // 사진 위 글자와 선의 크기. 사진을 바꿔도 그대로 쓴다
 let view = {s:1, x:0, y:0}, lift = 0;        // 확대 배율과 이동, 입력 창이 뜰 때 사진을 올리는 양
 let savedJpg = false, savedCsv = false;
 
@@ -295,6 +297,21 @@ async function onFile(e){
   try{ await usePhoto(f); }
   catch(err){ $('loadErr').textContent = '이 사진은 열 수 없습니다. JPG나 PNG 사진으로 다시 골라 주세요.'; $('loadErr').hidden = false; }
 }
+let turning = false;
+async function turn(){ // 사진과 적은 것을 함께 오른쪽으로 90도 돌린다
+  if(turning || !img) return; turning = true;
+  try{
+    const old = img, c = document.createElement('canvas'); c.width = old.naturalHeight; c.height = old.naturalWidth;
+    const g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(old, 0, 0);
+    const b = await toBlob(c, 'image/jpeg', .95), i = await loadBlob(b);
+    if(img !== old) return;
+    const list = a => a.map(o => o.type === 'dim' ? {...o, ax: 1 - o.ay, ay: o.ax, bx: 1 - o.by, by: o.bx} : {...o, x: 1 - o.y, y: o.x});
+    cancelAct(); img = i; photoBlob = b; items = list(items); undo = undo.map(u => JSON.stringify(list(JSON.parse(u))));
+    view = {s:1, x:0, y:0}; $('fit').hidden = true; savedJpg = false; $('saved').textContent = ''; put('photo', b); keepNow(); pick(null);
+  }catch(e){ flash('사진을 돌리지 못했습니다. 다시 눌러 주세요'); }
+  finally{ turning = false; }
+}
+function setSize(n){ size = SIZES[n] ? n : 1; $('bSize').textContent = '크기 ' + SIZES[size][0]; $('bSize').setAttribute('aria-label', `숫자 크기 ${SIZES[size][0]}. 누르면 바뀝니다`); paint(); }
 $('fCam').onchange = $('fGal').onchange = onFile;
 $('bCam').onclick = () => $('fCam').click();
 $('bGal').onclick = () => $('fGal').click();
@@ -316,7 +333,7 @@ const PRACTICE = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1
 
 /* ── 그리기. 화면과 저장 사진이 같은 함수를 쓴다. R: 사진이 놓인 자리, u: 글자 1px에 해당하는 크기 ── */
 const FONT = '"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif';
-const INK = '#14171a', TAPE = '#ffd21f', PICK = '#2563eb';
+const INK = '#14171a', RED = '#e0101a', PICK = '#2563eb';
 const at = (R, x, y) => [R.x + x * R.w, R.y + y * R.h];
 
 function roundRect(g, x, y, w, h, r){
@@ -334,21 +351,22 @@ function wrap(g, text, max){
   }
   return lines;
 }
-// 이름표: 메모가 있으면 위에 작게, 아래에 번호와 값
-function dimShape(g, it, R, u, no){
+// 선 가운데에 값만 놓고, 메모가 있으면 그 위에 작게 놓는다
+function dimShape(g, it, R, u){
   const a = at(R, it.ax, it.ay), b = at(R, it.bx, it.by), len = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const s = {a, b, len, nx: -(b[1] - a[1]) / len, ny: (b[0] - a[0]) / len};
   if(it.fresh) return s; // 아직 적기 전인 선
-  s.n = String(no); s.v = label(it);
-  g.font = `600 ${11 * u}px ${FONT}`; s.lines = it.memo ? wrap(g, it.memo, 130 * u) : []; s.wn = g.measureText(s.n).width + 6 * u;
+  s.v = label(it);
+  g.font = `600 ${12 * u}px ${FONT}`; s.lines = it.memo ? wrap(g, it.memo, 130 * u) : [];
   const wm = Math.max(0, ...s.lines.map(l => g.measureText(l).width));
-  g.font = `700 ${17 * u}px ${FONT}`; s.wv = g.measureText(s.v).width;
-  const w = Math.max(wm, s.wn + s.wv) + 14 * u, h = (25 + s.lines.length * 14) * u;
-  let cx = a[0] + (b[0] - a[0]) * it.t, cy = a[1] + (b[1] - a[1]) * it.t;
-  // 선이 이름표보다 짧으면 이름표를 선 옆으로 비켜 놓는다
-  const need = Math.abs(s.ny) * w + Math.abs(s.nx) * h + 20 * u;
-  if(len < need){ const off = (Math.abs(s.nx) * w + Math.abs(s.ny) * h) / 2 + 9 * u, d = (s.ny > 0 || (s.ny === 0 && s.nx < 0)) ? -1 : 1; cx += s.nx * off * d; cy += s.ny * off * d; }
-  s.box = inside(R, {x: cx - w / 2, y: cy - h / 2, w, h});
+  g.font = `700 ${16 * u}px ${FONT}`; const wv = g.measureText(s.v).width + 10 * u, hv = 21 * u, hm = s.lines.length * 15 * u;
+  const w = Math.max(wm + 6 * u, wv), h = hv + hm, vert = Math.abs(s.nx) > .5;
+  // 화살표가 보일 만큼 선이 길면 선 가운데에, 짧으면 선 옆에 놓는다
+  const need = Math.abs(s.ny) * wv + Math.abs(s.nx) * h + 34 * u, on = len >= need, t = on ? clamp(it.t, need / 2 / len, 1 - need / 2 / len) : it.t;
+  let cx = a[0] + (b[0] - a[0]) * t, cy = a[1] + (b[1] - a[1]) * t - (on && !vert ? hm / 2 : 0);
+  if(!on){ const off = (Math.abs(s.nx) * w + Math.abs(s.ny) * h) / 2 + 7 * u, d = (s.ny > 0 || (s.ny === 0 && s.nx < 0)) ? 1 : -1; cx += s.nx * off * d; cy += s.ny * off * d; }
+  const x = s.box = inside(R, {x: cx - w / 2, y: cy - h / 2, w, h});
+  s.gap = {x: x.x + (w - wv) / 2, y: x.y + hm, w: wv, h: hv}; // 값이 놓인 자리. 선은 여기와 메모 자리에서 끊는다
   return s;
 }
 function noteShape(g, it, R, u){
@@ -357,23 +375,30 @@ function noteShape(g, it, R, u){
   const w = Math.max(...lines.map(l => g.measureText(l).width)) + 16 * u, h = lines.length * 18 * u + 10 * u, p = at(R, it.x, it.y);
   return {lines, box: inside(R, {x: p[0] - w / 2, y: p[1] - h / 2, w, h})};
 }
-function drawDim(g, it, R, u, no, on){
-  const s = dimShape(g, it, R, u, no), tk = 8 * u, path = () => {
-    g.beginPath(); g.moveTo(...s.a); g.lineTo(...s.b);
-    for(const p of [s.a, s.b]){ g.moveTo(p[0] - s.nx * tk, p[1] - s.ny * tk); g.lineTo(p[0] + s.nx * tk, p[1] + s.ny * tk); }
-  };
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  path(); g.strokeStyle = on ? PICK : INK; g.lineWidth = (on ? 7 : 5.5) * u; g.stroke();
-  path(); g.strokeStyle = TAPE; g.lineWidth = 2.5 * u; g.stroke();
-  if(s.box){
-    const b = s.box;
-    roundRect(g, b.x, b.y, b.w, b.h, 5 * u); g.fillStyle = TAPE; g.fill(); g.strokeStyle = on ? PICK : INK; g.lineWidth = (on ? 3 : 1.5) * u; g.stroke();
-    g.fillStyle = INK; g.textBaseline = 'alphabetic'; g.textAlign = 'center'; g.font = `600 ${11 * u}px ${FONT}`;
-    s.lines.forEach((l, i) => g.fillText(l, b.x + b.w / 2, b.y + (14 + i * 14) * u));
-    const x = b.x + (b.w - s.wn - s.wv) / 2, y = b.y + b.h - 6.5 * u;
-    g.textAlign = 'left'; g.fillText(s.n, x, y); g.font = `700 ${17 * u}px ${FONT}`; g.fillText(s.v, x + s.wn, y);
+function drawLine(g, s, R, u, on){
+  const dx = (s.b[0] - s.a[0]) / s.len, dy = (s.b[1] - s.a[1]) / s.len, al = Math.min(11 * u, s.len * .42), aw = al * .36;
+  const head = (p, k) => { const x = p[0] + dx * al * k, y = p[1] + dy * al * k; g.beginPath(); g.moveTo(...p); g.lineTo(x + s.nx * aw, y + s.ny * aw); g.lineTo(x - s.nx * aw, y - s.ny * aw); g.closePath(); };
+  const body = () => { g.beginPath(); g.moveTo(s.a[0] + dx * al * .8, s.a[1] + dy * al * .8); g.lineTo(s.b[0] - dx * al * .8, s.b[1] - dy * al * .8); };
+  g.save(); g.lineCap = 'butt'; g.lineJoin = 'round';
+  if(s.box){ // 글자 자리를 뺀 나머지에만 선을 그린다
+    g.beginPath(); g.rect(R.x - 99 * u, R.y - 99 * u, R.w + 198 * u, R.h + 198 * u); g.rect(s.gap.x, s.gap.y, s.gap.w, s.gap.h);
+    if(s.gap.y > s.box.y) g.rect(s.box.x, s.box.y, s.box.w, s.gap.y - s.box.y);
+    g.clip('evenodd');
   }
-  if(on) for(const p of [s.a, s.b]){ g.beginPath(); g.arc(p[0], p[1], 10 * u, 0, 7); g.fillStyle = 'rgba(37,99,235,.35)'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.stroke(); }
+  g.strokeStyle = on ? PICK : 'rgba(255,255,255,.85)'; g.lineWidth = (on ? 6 : 4) * u; body(); g.stroke();
+  g.lineWidth = (on ? 4 : 2) * u; for(const [p, k] of [[s.a, 1], [s.b, -1]]){ head(p, k); g.stroke(); }
+  g.strokeStyle = g.fillStyle = RED; g.lineWidth = 2 * u; body(); g.stroke();
+  for(const [p, k] of [[s.a, 1], [s.b, -1]]){ head(p, k); g.fill(); }
+  g.restore();
+  if(on) for(const p of [s.a, s.b]){ g.beginPath(); g.arc(p[0], p[1], 12 * u, 0, 7); g.fillStyle = 'rgba(37,99,235,.25)'; g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 2.5 * u; g.stroke(); }
+}
+function drawValue(g, s, u, on){
+  if(!s.box) return;
+  const b = s.box, mid = b.x + b.w / 2, put = (t, y) => { g.strokeText(t, mid, y); g.fillText(t, mid, y); };
+  if(on){ roundRect(g, b.x - 2 * u, b.y - 2 * u, b.w + 4 * u, b.h + 4 * u, 5 * u); g.strokeStyle = PICK; g.lineWidth = 2 * u; g.stroke(); }
+  g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.lineJoin = 'round'; g.strokeStyle = 'rgba(255,255,255,.9)'; g.fillStyle = RED; g.lineWidth = 3.5 * u;
+  g.font = `600 ${12 * u}px ${FONT}`; s.lines.forEach((l, i) => put(l, b.y + (12 + i * 15) * u));
+  g.font = `700 ${16 * u}px ${FONT}`; put(s.v, s.gap.y + 16.5 * u);
 }
 function drawNote(g, it, R, u, on){
   const s = noteShape(g, it, R, u), b = s.box;
@@ -391,8 +416,10 @@ function drawAll(g, R, u, live){
   g.drawImage(img, R.x, R.y, R.w, R.h); drawRoom(g, R, u);
   // 새로 긋거나 고치는 중인 것은 목록의 원래 것 대신 보여 준다
   const list = live && pending ? items.filter(i => i.id !== pending.id).concat(pending) : items;
-  let n = 0; const no = new Map(); for(const i of items) if(i.type === 'dim') no.set(i.id, ++n);
-  for(const i of list) if(i.type === 'dim') drawDim(g, i, R, u, no.get(i.id) || n + 1, live && (i.id === sel || i === pending));
+  // 다른 선이 숫자를 가리지 않게 선을 모두 그린 다음 숫자를 쓴다
+  const ds = list.filter(i => i.type === 'dim').map(i => [dimShape(g, i, R, u), live && (i.id === sel || i === pending)]);
+  for(const [d, on] of ds) drawLine(g, d, R, u, on);
+  for(const [d, on] of ds) drawValue(g, d, u, on);
   for(const i of list) if(i.type === 'note' && i.text) drawNote(g, i, R, u, live && i.id === sel);
 }
 
@@ -407,7 +434,7 @@ function paint(){ if(!raf) raf = requestAnimationFrame(() => { raf = 0; paintNow
 function paintNow(){
   if(!img || !W) return;
   const d = cv.width / W; ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, W, H);
-  const R = rect(); drawAll(ctx, R, 1, true);
+  const R = rect(); drawAll(ctx, R, SIZES[size][1], true);
   if(loupe){ // 손가락에 가려지는 자리를 크게 보여 주는 돋보기
     const r = 54, z = 2.5, [px, py] = loupe;
     let lx = clamp(px, r + 6, W - r - 6), ly = py - r - 44;
@@ -415,7 +442,7 @@ function paintNow(){
     ctx.save(); ctx.beginPath(); ctx.arc(lx, ly, r, 0, 7); ctx.clip(); ctx.fillStyle = '#23272c'; ctx.fill();
     ctx.drawImage(img, lx + (R.x - px) * z, ly + (R.y - py) * z, R.w * z, R.h * z);
     ctx.beginPath(); ctx.moveTo(lx - 16, ly); ctx.lineTo(lx + 16, ly); ctx.moveTo(lx, ly - 16); ctx.lineTo(lx, ly + 16);
-    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = TAPE; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
     ctx.beginPath(); ctx.arc(lx, ly, r, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
   }
 }
@@ -441,6 +468,8 @@ $('sOff').onclick = () => pick(null);
 $('sDel').onclick = () => { const id = sel; sel = null; change(() => { items = items.filter(i => i.id !== id); }); pick(null); flash('지웠습니다. 되돌리기를 누르면 다시 나옵니다'); };
 $('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it); };
 $('bUndo').onclick = () => { if(!undo.length) return; items = JSON.parse(undo.pop()); sel = null; savedJpg = savedCsv = false; $('saved').textContent = ''; pick(null); refresh(); keep(); };
+$('bTurn').onclick = turn;
+$('bSize').onclick = () => { setSize((size + 1) % SIZES.length); savedJpg = false; $('saved').textContent = ''; put('size', size); keep(); };
 $('fit').onclick = () => { view = {s:1, x:0, y:0}; $('fit').hidden = true; paint(); };
 
 /* ── 손가락 동작 ── */
@@ -453,13 +482,13 @@ function distLine(p, a, b){
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 }
 function findAt(p){ // 누른 자리에 있는 것: 이름표와 메모 먼저, 그다음 선
-  const R = rect(), no = new Map(dims().map((d, i) => [d.id, i + 1])); let line = null, best = 16;
+  const R = rect(), u = SIZES[size][1]; let line = null, best = 16;
   for(const it of [...items].reverse()){
-    if(it.type === 'note'){ if(hitBox(noteShape(ctx, it, R, 1).box, p, 4)) return {it, label:true}; }
+    if(it.type === 'note'){ if(hitBox(noteShape(ctx, it, R, u).box, p, 4)) return {it, label:true}; }
   }
   for(const it of [...items].reverse()){
     if(it.type !== 'dim') continue;
-    const s = dimShape(ctx, it, R, 1, no.get(it.id));
+    const s = dimShape(ctx, it, R, u);
     if(hitBox(s.box, p, 4)) return {it, label:true};
     const d = distLine(p, s.a, s.b); if(d < best){ best = d; line = it; }
   }
@@ -734,7 +763,7 @@ async function download(blob, name){
 async function makeJpg(){
   // 휴대폰에서 보던 글자 크기 비율 그대로 원래 크기 사진에 그린다
   const c = document.createElement('canvas'), w = img.naturalWidth, h = img.naturalHeight; c.width = w; c.height = h;
-  drawAll(c.getContext('2d'), {x:0, y:0, w, h}, Math.max(w / 375, h / 600), false);
+  drawAll(c.getContext('2d'), {x:0, y:0, w, h}, Math.max(w / 375, h / 600) * SIZES[size][1], false);
   return toBlob(c, 'image/jpeg', .92);
 }
 function makeCsv(){
@@ -772,7 +801,7 @@ function fromOld({name, space, code, ...i}){
 }
 (async () => {
   await openDb();
-  const [b, d] = await Promise.all([get('photo'), get('data')]);
+  const [b, d, z] = await Promise.all([get('photo'), get('data'), get('size')]); setSize(z ?? 1);
   if(b && d) try{
     img = await loadBlob(b); photoBlob = b; items = (d.items || []).map(fromOld); room = d.room ?? d.site ?? ''; savedJpg = !!d.savedJpg; savedCsv = !!d.savedCsv; $('room').value = room; openWork(); return;
   }catch(e){ img = null; }
