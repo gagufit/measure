@@ -219,8 +219,7 @@ dialog{border:0;color:inherit;background:var(--surf);padding:0}
 dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:62dvh;border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.24)}
 dialog.sheet[open]{display:flex;flex-direction:column}
 dialog.sheet::backdrop{background:transparent}
-/* 화면 아래쪽에 붙인다. 자판이 올라오면 화면이 줄어드는 만큼 함께 올라가 자판 바로 위에 놓인다 */
-#dDim,#dNote{inset:auto 0 0;margin:0 auto 8px;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
+#dDim,#dNote{inset:0;margin:auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,12,12,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
 dialog.ask{width:min(400px,calc(100% - 32px));border-radius:18px;padding:24px}
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
@@ -923,7 +922,7 @@ document.addEventListener('click', e => { if(performance.now() - tapAt < 450 && 
 /* ── 입력 창 ── */
 let editing = null, isNew = false;
 let lifted = null; // 입력 창이 떠 있는 동안 보여 줄 것
-function showSheet(d, it){ hint(''); d.showModal(); sheetOpen(d); lifted = {d, it}; $('work').classList.toggle('sheetOn', d === $('dDim') || d === $('dNote')); relift(); } // 값을 적는 동안 뒤의 고치기·지우기 단추는 감춘다
+function showSheet(d, it){ hint(''); d.showModal(); lifted = {d, it}; $('work').classList.toggle('sheetOn', d === $('dDim') || d === $('dNote')); relift(); } // 값을 적는 동안 뒤의 고치기·지우기 단추는 감춘다
 function relift(){ // 입력 창과 자판에 가려지지 않게 잰 곳을 위로 올려 보여 준다
   if(!lifted?.d.open || $('photo').hidden || !img || !W) return;
   const {d, it} = lifted; lift = 0;
@@ -970,7 +969,7 @@ $('dStyle').addEventListener('close', () => { styling = null; lift = 0; baseHint
 // 창이 뜨면 바로 자판이 올라오게 값 칸을 고른다
 function focusVal(){ const v = $('val'); v.focus(); v.setSelectionRange(v.value.length, v.value.length); }
 function closed(){ // 다 적은 치수선은 골라 둔 채로 두어 끝을 옮기거나 지울 수 있게 한다
-  $('work').classList.remove('sheetOn'); kbUntil = 0; kbSeen = false; clearTimeout(kbT); clearTimeout(kbSettle); $('dDim').style.opacity = $('dNote').style.opacity = ''; if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = laser.last = null; lift = 0; pick(id); refresh();
+  $('work').classList.remove('sheetOn'); if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = laser.last = null; lift = 0; pick(id); refresh();
 }
 function shut(d){ closed(); d.close(); }
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open && (editing?.type === 'note') === (d === $('dNote'))) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
@@ -997,67 +996,11 @@ $('noteForm').onsubmit = e => {
 };
 function commit(it){ change(() => { isNew ? items.push(it) : items = items.map(i => i.id === it.id ? it : i); }); }
 
-/* 입력 창 자리. 자판에 가리지 않게 자판 위에 놓는다.
-   값 창과 글 메모 창: 갤럭시에서는 자판이 두세 번에 나뉘어 올라온다(숫자 자판 → 그 위에 자동 채우기 줄).
-   그래서 휴대폰에서는 창을 연 뒤 자판이 다 올라와 멈출 때까지(0.18초 동안 바뀌지 않을 때) 창을 보이지 않게 두었다가,
-   자판 바로 위 자리에 놓고 보여 준다. 창은 화면 위에서부터 자리를 정해 두어(위쪽 기준) 그 뒤로 화면이 줄어도 따라 움직이지 않는다.
-   보인 뒤에는 자판이 창을 가릴 때만 올리고, 자판이 내려가면 멈춘 뒤에 아래로 내린다 */
-const kbFull = {};
-let kbUntil = 0, kbT = 0, kbSeen = false, kbSettle = 0;
-const vvGap = () => window.visualViewport ? Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop) : 0; // 아이폰: 화면은 그대로이고 자판이 위를 덮는다
-const kbNow = () => Math.max(0, (kbFull[innerWidth] || innerHeight) - innerHeight) + vvGap(); // 안드로이드: 자판만큼 화면이 줄어든다
-const midSheet = d => d === $('dDim') || d === $('dNote');
-function setTop(d, top){ top = Math.max(8, Math.round(top)); if(Math.abs((parseFloat(d.style.top) || -99) - top) > 2) d.style.top = top + 'px'; }
-function fitMid(d){ const fl = innerHeight - vvGap(); d.style.maxHeight = Math.max(160, fl - 16) + 'px'; setTop(d, fl - d.getBoundingClientRect().height - 8); } // 지금 보이는 화면의 아래 끝 바로 위
-function placeMid(d, fresh){
-  d.style.bottom = 'auto';
-  if(fresh){ d.style.opacity = '0'; fitMid(d); } // 자판이 멈출 때까지 감춘다(값 칸은 그대로 골라져 자판이 올라온다)
-  else if(d.style.opacity !== '0' && d.getBoundingClientRect().bottom > innerHeight - vvGap() - 4) fitMid(d); // 보인 뒤 자판이 창을 가리면 바로 올린다
-  clearTimeout(kbSettle);
-  kbSettle = setTimeout(() => { // 자판이 멈춘 뒤
-    if(!d.open || !kbUntil || (!kbSeen && performance.now() < kbUntil)) return; // 자판이 아직 안 올라왔으면 기다린다
-    const fl = innerHeight - vvGap(), r = d.getBoundingClientRect();
-    if(d.style.opacity === '0' || fl - r.bottom > 80 || r.bottom > fl - 4) fitMid(d);
-    d.style.opacity = ''; if(lifted?.d.open) relift(); dbg('보임');
-  }, 180);
+// 아이폰에서 자판이 입력 창을 가리지 않게 올린다
+if(window.visualViewport){
+  const f = () => { const gap = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop); for(const d of document.querySelectorAll('dialog.sheet')){ d.style.bottom = gap + 'px'; d.style.maxHeight = gap > 80 ? (visualViewport.height - 24) + 'px' : ''; } };
+  visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f);
 }
-function placeSheets(fresh){
-  const w = innerWidth, gap = vvGap(); kbFull[w] = Math.max(kbFull[w] || 0, innerHeight);
-  if(kbNow() > 120) kbSeen = true;
-  for(const d of document.querySelectorAll('dialog.sheet')){
-    if(midSheet(d) && d.open && kbUntil){ placeMid(d, fresh === d); continue; }
-    d.style.top = ''; d.style.opacity = ''; d.style.bottom = gap + 'px'; d.style.maxHeight = gap > 80 ? (visualViewport.height - 24) + 'px' : '';
-  }
-  if(lifted?.d.open) relift();
-}
-function sheetOpen(d){ // 창을 연 바로 뒤에 부른다. 화면에 그리기 전이라 처음 자리가 보이지 않는다
-  clearTimeout(kbSettle);
-  if(midSheet(d) && matchMedia('(pointer: coarse)').matches){
-    kbSeen = false; kbUntil = performance.now() + 1500; clearTimeout(kbT);
-    kbT = setTimeout(() => { if(!kbSeen) kbUntil = 0; placeSheets(); }, 1500); // 자판이 끝내 안 올라오면 화면 아래에 보여 준다
-  } else kbUntil = 0;
-  placeSheets(d);
-}
-/* 점검용: 주소 끝에 ?debug 를 붙여 열면 창 자리가 어떻게 바뀌는지 화면 위에 적어 보여 준다. 평소에는 아무것도 하지 않는다 */
-const DBG = /[?&]debug/.test(location.search) || (() => { try{ return localStorage.getItem('dbg') === '1'; }catch(e){ return false; } })() ? Object.assign(document.createElement('pre'), {id: 'dbg'}) : null;
-let dbgT0 = 0, dbgLines = [], dbgLast = '';
-function dbg(ev){
-  if(!DBG) return;
-  const d = lifted?.d?.open ? lifted.d : document.querySelector('#dDim[open],#dNote[open]'), r = d?.getBoundingClientRect();
-  const vv = window.visualViewport, line = [Math.round(performance.now() - dbgT0) + 'ms', ev, '화면' + innerHeight, 'vv' + Math.round(vv?.height || 0) + '/' + Math.round(vv?.offsetTop || 0), '자판' + Math.round(kbNow()) + (d?.style.opacity === '0' ? ' 숨김' : ''), r ? '창위' + Math.round(r.top) + '·아래' + Math.round(r.bottom) : '창없음'].join(' ');
-  if(ev === '그림' && line.replace(/^\S+ /, '') === dbgLast) return; dbgLast = line.replace(/^\S+ /, '');
-  dbgLines = [...dbgLines, line].slice(-18); DBG.textContent = '점검 v9 · 폭' + innerWidth + ' · 터치' + matchMedia('(pointer: coarse)').matches + '\n' + dbgLines.join('\n');
-}
-if(DBG){
-  DBG.style.cssText = 'position:fixed;left:4px;top:4px;z-index:2147483647;margin:0;padding:6px;max-width:calc(100% - 8px);font:11px/1.35 monospace;white-space:pre-wrap;background:rgba(0,0,0,.78);color:#fff;border-radius:6px;pointer-events:none';
-  document.body.append(DBG);
-  const watch = () => { if(document.querySelector('#dDim[open],#dNote[open]')){ dbg('그림'); requestAnimationFrame(watch); } };
-  const open0 = sheetOpen; sheetOpen = d => { if(midSheet(d)){ dbgT0 = performance.now(); dbgLines = []; dbgLast = ''; } open0(d); dbg('열기'); requestAnimationFrame(watch); };
-  for(const [o, n] of [[window, 'resize'], [window.visualViewport, 'resize'], [window.visualViewport, 'scroll']]) o?.addEventListener(n, () => dbg(o === window ? '화면바뀜' : 'vv' + n), true);
-}
-addEventListener('resize', () => placeSheets());
-if(window.visualViewport){ visualViewport.addEventListener('resize', () => placeSheets()); visualViewport.addEventListener('scroll', () => placeSheets()); }
-kbFull[innerWidth] = innerHeight;
 
 /* ── 블루투스 줄자 (보쉬 GLM 50-27 CG) ──
    보쉬가 공개한 통신 문서는 없다. 공개 프로그램이 확인한 내용을 참고해 새로 썼다.
