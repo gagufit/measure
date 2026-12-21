@@ -8,76 +8,95 @@
 // 클로드 링크에서는 링크 쪽이 외부 연결을 막고, 이 설정을 넣으면 파일 저장 기능까지 막히므로 넣지 않는다.
 if(!window.claude && window.top === window){ const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; worker-src 'self'; form-action 'none'; base-uri 'none'"; document.head.append(m); }
 </script>
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme:light)">
-<meta name="theme-color" content="#141415" media="(prefers-color-scheme:dark)">
+<meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#121211" media="(prefers-color-scheme:dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
 <title>사진 실측</title>
 <meta name="robots" content="noindex">
 <style>
-:root{color-scheme:light dark;--bg:#fff;--ink:#171717;--mute:#5c5c61;--soft:#f1f1f2;--line:rgba(23,23,23,.1);--edge:rgba(23,23,23,.22);--tape:#ffd21f;--ont:#171717;--warn:#b3261e;--good:#16a34a;--stage:#232325}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141415;--ink:#ededed;--mute:#a1a1a6;--soft:#252527;--line:rgba(237,237,237,.1);--edge:rgba(237,237,237,.22);--warn:#ff9a8f;--good:#4cc38a;--stage:#0a0a0b}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#141415;--ink:#ededed;--mute:#a1a1a6;--soft:#252527;--line:rgba(237,237,237,.1);--edge:rgba(237,237,237,.22);--warn:#ff9a8f;--good:#4cc38a;--stage:#0a0a0b}
+:root{color-scheme:light dark;--bg:#f4f4f2;--surf:#fff;--ink:#1a1a19;--mute:#62625e;--soft:#ebebe8;--line:rgba(26,26,25,.09);--edge:rgba(26,26,25,.17);--tape:#ffcf1a;--ont:#1a1a19;--warn:#b3261e;--good:#167a3e;--stage:#1f1f1e;--frame:#2a2a28;--r:12px}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121211;--surf:#1c1c1b;--ink:#ededeb;--mute:#a3a39e;--soft:#292927;--line:rgba(237,237,235,.08);--edge:rgba(237,237,235,.18);--warn:#ff9a8f;--good:#5fcf8f;--stage:#0a0a0a;--frame:#0f0f0e}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121211;--surf:#1c1c1b;--ink:#ededeb;--mute:#a3a39e;--soft:#292927;--line:rgba(237,237,235,.08);--edge:rgba(237,237,235,.18);--warn:#ff9a8f;--good:#5fcf8f;--stage:#0a0a0a;--frame:#0f0f0e}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;overscroll-behavior:none}
 html{-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.5 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent}
-button,input,textarea{font:inherit;color:inherit}
+button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0;touch-action:manipulation}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 [hidden]{display:none!important}
 h1,h2,h3,p{margin:0}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
-.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 16px;border-radius:10px;background:var(--soft);font-weight:600;text-align:center}
-.btn.main{background:var(--tape);color:var(--ont)}
+/* 단추. 기본은 흰 바탕에 가는 테두리, 주로 누를 것만 줄자 노란색 */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:8px 16px;border-radius:var(--r);background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-weight:600;text-align:center}
+.btn.main{background:var(--tape);color:var(--ont);box-shadow:none}
 .btn.bad{color:var(--warn)}
 .btn:disabled{opacity:.4;cursor:default}
-button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s cubic-bezier(.22,1,.36,1)}
-.btn:active:not(:disabled),.grid button:active,.sites button:active{transform:scale(.98)}
+button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s cubic-bezier(.22,1,.36,1),box-shadow .14s cubic-bezier(.22,1,.36,1)}
+.btn:active:not(:disabled),.grid .card:active,.sites button:active{transform:scale(.98)}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+.go{flex:none;min-height:40px;padding:0 16px;border-radius:10px;background:var(--tape);color:var(--ont);font-size:15px;font-weight:600}
 .back{display:flex;align-items:center;gap:4px;flex:none;min-height:52px;padding:0 8px 0 4px;text-align:left;font-size:15px;font-weight:600;line-height:1.3}
 .back small{display:block;max-width:96px;font-size:13px;font-weight:400;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* 현장 목록과 현장 사진 */
 #home,#site{height:100%;height:100dvh;display:flex;flex-direction:column}
-.head{display:flex;align-items:center;gap:8px;flex:none;min-height:56px;padding:env(safe-area-inset-top) 4px 0 16px;border-bottom:1px solid var(--line)}
+.head{display:flex;align-items:center;gap:8px;flex:none;min-height:60px;padding:env(safe-area-inset-top) 8px 0 20px;border-bottom:1px solid var(--line)}
 #site .head{padding-left:4px}
-.head h1{flex:1;font-size:20px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#site .head h1{font-size:17px}
+#home .head{padding-left:max(20px,calc((100% - 720px) / 2))}
+.head h1{flex:1;font-size:22px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#site .head h1{font-size:18px}
 #siteBack{color:var(--mute);font-weight:500;padding-right:12px;min-height:24px;border-right:1px solid var(--line)}
-#siteBack::before{content:"";position:absolute;left:0;top:env(safe-area-inset-top);width:112px;height:56px}
-#site.picking .head h1{padding-left:12px}
+#siteBack::before{content:"";position:absolute;left:0;top:env(safe-area-inset-top);width:112px;height:60px}
+#site.picking .head h1,#site.arranging .head h1{padding-left:16px}
 .head .txt{min-height:44px;padding:0 12px;color:var(--mute);font-size:15px;font-weight:600}
 .scroll{flex:1;overflow-y:auto;min-height:0;padding:0 16px 24px}
-.scroll>*{max-width:560px;margin-inline:auto}
-.sites{list-style:none;margin-block:0;padding:0}
-.sites li{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
-.sites button.bin{display:grid;place-items:center;flex:none;width:48px;height:48px;padding:0;margin-right:-12px;color:var(--mute);border-radius:10px}
-.sites button:not(.bin){display:grid;grid-template-columns:80px 1fr;gap:0 16px;align-items:center;width:100%;padding:12px 0;text-align:left}
-.sites .pic{width:80px;height:60px;object-fit:cover}
-.sites b{display:block;font-size:17px;line-height:1.4}
-.sites small{font-size:14px;color:var(--mute)}
+.scroll>*{max-width:720px;margin-inline:auto}
+.sites{list-style:none;margin:16px auto 0;padding:0;display:grid;gap:8px}
+.sites li{display:flex;align-items:center;gap:4px;padding-right:4px;background:var(--surf);border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+.sites button.bin{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0;color:var(--mute);border-radius:10px}
+.sites button:not(.bin){display:grid;grid-template-columns:72px 1fr;gap:0 14px;align-items:center;width:100%;padding:12px;text-align:left;border-radius:14px}
+.sites .pic{width:72px;height:54px;object-fit:cover;border-radius:8px}
+.sites b{display:block;font-size:17px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sites small{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .pic{background:var(--soft);display:block;border-radius:8px}
-.grid{list-style:none;margin:0;padding:16px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:20px 12px}
-.grid button{width:100%;text-align:left;display:block;position:relative}
-.grid .pic{width:100%;aspect-ratio:1;object-fit:contain;margin-bottom:8px}
-.grid b{display:block;line-height:1.4}
-.grid small{font-size:14px;color:var(--mute)}
+.ghead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:16px}
+.ghead p{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+.ghead .txt{min-height:40px;padding:0 4px 0 12px;font-size:14px;font-weight:600;color:var(--ink)}
+#arrTip{padding-top:16px}
+.grid{position:relative;list-style:none;margin:0 auto;padding:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:12px}
+.grid li{background:var(--surf);border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+.grid .card{width:100%;text-align:left;display:block;position:relative;padding:6px 6px 10px;border-radius:14px}
+.grid .pic{width:100%;aspect-ratio:4/3;object-fit:contain;margin-bottom:8px;background:var(--frame);border-radius:9px}
+.grid b{display:block;padding:0 6px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grid small{display:block;padding:0 6px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.grid small em{font-style:normal;color:var(--warn);font-weight:600}
+.grid small span{color:var(--good);font-weight:600}
 /* 공유할 사진 고르기 */
-.tick{display:none;position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:50%;place-items:center;background:rgba(10,10,11,.55);border:2px solid #fff;color:transparent}
+.tick{display:none;position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;place-items:center;background:rgba(10,10,11,.55);border:2px solid #fff;color:transparent}
 .picking .tick{display:grid}
-.picking .grid [aria-pressed=true] .tick{background:var(--tape);border-color:var(--ont);color:var(--ont)}
-.picking .grid [aria-pressed=true] .pic{outline:4px solid var(--tape)}
+.picking .grid .card[aria-pressed=true]{box-shadow:0 0 0 3px var(--tape)}
+.picking .grid .card[aria-pressed=true] .tick{background:var(--tape);border-color:var(--ont);color:var(--ont)}
 .tick svg{stroke-width:3}
+/* 사진 순서 바꾸기 */
+.mv{display:none;gap:6px;padding:0 6px 6px}
+.arranging .mv{display:flex}
+.grid .mv button{flex:1;display:grid;place-items:center;min-height:40px;border-radius:9px;background:var(--soft)}
+.arranging .grid .card{padding-bottom:8px}
+.arranging .grid small{display:none}
+.arranging .grid .pic{touch-action:none;cursor:grab}
+.grid li.lift{position:relative;z-index:3;box-shadow:0 0 0 2px var(--tape),0 16px 32px rgba(0,0,0,.24)}
+.grid li.lift .pic{cursor:grabbing}
 #doneRow{display:flex;align-items:center;gap:8px;flex:none;padding:12px 12px 0;border-top:1px solid var(--line)}
 #doneRow:not([hidden])~.bar{border-top:0}
-#doneRow .btn{flex:1;background:none;border:1px solid var(--edge)}
+#doneRow .btn{flex:1}
 #doneRow p{display:flex;align-items:center;gap:8px;flex:1;min-height:44px;padding-left:4px;font-weight:600}
 #doneRow p svg{color:var(--good);stroke-width:2.5}
 #doneRow .txt{min-height:44px;padding:0 12px;color:var(--mute);font-size:15px;font-weight:600}
-.sites .fin{color:var(--ink);font-weight:600}
+.sites .fin{color:var(--good);font-weight:600}
 #doneRows{max-height:40dvh;overflow-y:auto;margin:0 0 20px}
 #doneRows:empty{display:none}
 #doneRows button{display:block;width:100%;min-height:52px;padding:10px 0;text-align:left;border-bottom:1px solid var(--line)}
@@ -97,84 +116,84 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .talk a:focus-visible{outline:2px solid var(--acc,#2563eb);outline-offset:2px}
 .scroll>.talk{margin-top:24px}
 .del{display:block;min-height:48px;margin-top:40px;color:var(--warn);font-size:14px;text-align:left}
-.scroll>.del{margin-inline:0}
+.scroll>.del{margin-inline:auto}
 #shareBtns{display:grid;gap:8px;margin-bottom:8px}
 
 /* 작업 화면 */
 #work{height:100%;height:100dvh;display:flex;flex-direction:column}
-.top{display:flex;align-items:stretch;gap:4px;padding:env(safe-area-inset-top) 8px 0 4px;border-bottom:1px solid var(--line);flex:none}
-.tab{flex:1;min-height:52px;font-size:15px;font-weight:600;white-space:nowrap;color:var(--mute);border-bottom:3px solid transparent;margin-bottom:-1px}
-.tab[aria-selected=true]{color:var(--ink);border-color:var(--tape)}
+.top{display:flex;align-items:stretch;gap:4px;padding:env(safe-area-inset-top) 10px 0 4px;border-bottom:1px solid var(--line);flex:none}
+.tab{position:relative;flex:1;min-height:52px;font-size:15px;font-weight:600;white-space:nowrap;color:var(--mute)}
+.tab[aria-selected=true]{color:var(--ink)}
+/* 고른 탭 밑줄은 줄자 눈금 모양 */
+.tab[aria-selected=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:5px;border-radius:2px 2px 0 0;background:repeating-linear-gradient(90deg,rgba(26,26,25,.6) 0 1px,transparent 1px 6px) left top/100% 2px no-repeat,var(--tape)}
 .tab b{font-weight:600;font-variant-numeric:tabular-nums}
-#workDone{flex:none;align-self:center;min-height:44px;padding:0 14px;border-radius:10px;background:var(--tape);color:var(--ont);font-size:15px;font-weight:600}
+#workDone{align-self:center}
 #photo{flex:1;display:flex;flex-direction:column;min-height:0}
 #stage{flex:1;position:relative;background:var(--stage);min-height:0;overflow:hidden}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 #hint{position:absolute;left:12px;right:12px;top:12px;display:flex;justify-content:center;pointer-events:none}
-#hint span{background:rgba(12,14,16,.82);color:#fff;font-size:14px;line-height:1.4;padding:8px 12px;border-radius:8px;text-align:center}
-#fit{position:absolute;right:12px;bottom:12px;background:rgba(12,14,16,.82);color:#fff;font-size:14px;font-weight:600;padding:0 14px;min-height:44px;border-radius:8px}
-.room{display:flex;gap:8px;flex:none;padding:8px 12px;border-bottom:1px solid var(--line)}
-.room input{flex:1;min-height:44px;padding:8px 12px}
-.room button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600}
-#roomPick{display:flex;gap:8px;flex:none;overflow-x:auto;padding:0 12px 8px;border-bottom:1px solid var(--line);margin-top:-1px;scrollbar-width:none}
+#hint span{background:rgba(12,12,12,.84);color:#fff;font-size:14px;line-height:1.4;padding:8px 14px;border-radius:10px;text-align:center}
+#fit{position:absolute;right:12px;bottom:12px;background:rgba(12,12,12,.84);color:#fff;font-size:14px;font-weight:600;padding:0 14px;min-height:44px;border-radius:10px}
+.room{display:flex;gap:8px;flex:none;padding:8px 10px;border-bottom:1px solid var(--line)}
+.room input{flex:1;min-height:44px!important;padding:8px 12px}
+.room button,#roomPick button,#needGo button,#need>button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;white-space:nowrap}
+#roomPick{display:flex;gap:8px;flex:none;overflow-x:auto;padding:0 10px 8px;border-bottom:1px solid var(--line);margin-top:-1px;scrollbar-width:none}
 #roomPick::-webkit-scrollbar{display:none}
-#roomPick[hidden]{display:none}
-#needName p{margin:8px 0 20px}
-#roomPick button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;background:var(--soft);border:1px solid var(--edge);font-size:15px;font-weight:600;white-space:nowrap}
+#roomPick button{min-height:40px}
 .bar{display:flex;gap:8px;padding:12px 12px max(12px,env(safe-area-inset-bottom));flex:none;border-top:1px solid var(--line)}
 .bar .btn{flex:1;padding-inline:8px}
 #barTools .btn,#barSel .btn{min-height:56px}
 #barTools .btn{flex-direction:column;gap:4px;font-size:14px;line-height:1.2}
-#barTools .tool[aria-pressed=true]{background:var(--tape);color:var(--ont)}
-#bUndo{background:none;border:1px solid var(--edge)}
+#barTools .tool[aria-pressed=true]{background:var(--tape);color:var(--ont);box-shadow:none}
 #hzBtn.on{opacity:1}
 #hzBtn.on::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--good)}
 
 /* 남은 치수 */
-#need{display:flex;align-items:center;gap:8px;flex:none;padding:8px 0 8px 12px;border-bottom:1px solid var(--line)}
-#need>button,#needGo button{flex:none;min-height:44px;padding:0 12px;border-radius:10px;font-size:15px;font-weight:600;white-space:nowrap}
-#needAll{border:1px solid var(--edge)}
+#need{display:flex;align-items:center;gap:8px;flex:none;padding:8px 0 8px 10px;border-bottom:1px solid var(--line)}
 #needAll.left{color:var(--warn)}
 #needAll.done{color:var(--good)}
-#needGo{display:flex;gap:8px;flex:1;overflow-x:auto;padding-right:12px;scrollbar-width:none}
+#needGo{display:flex;gap:8px;flex:1;overflow-x:auto;padding:2px 10px 2px 2px;scrollbar-width:none}
 #needGo::-webkit-scrollbar{display:none}
-#needGo button{background:var(--soft);border:2px solid transparent}
-#needGo button.next{border-color:var(--ink)}
-#needGo button.want{background:var(--tape);color:var(--ont);border-color:var(--tape)}
+#needGo button.next{box-shadow:inset 0 0 0 2px var(--ink)}
+#needGo button.want{background:var(--tape);color:var(--ont);box-shadow:none}
 #needGo p{align-self:center;font-size:14px;color:var(--mute)}
-.pickset{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 20px}
-.pickset button{min-height:44px;padding:4px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;border:2px solid transparent}
-.many button:disabled{opacity:.35;cursor:default}
-.pickset button[aria-pressed=true]{background:var(--tape);color:var(--ont)}
+#dNeed h3{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;font-size:14px;font-weight:600;color:var(--mute)}
+#dNeed h3 small{font-weight:400;font-size:13px}
+.pickset{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 20px}
+.pickset button{min-height:44px;padding:4px 8px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600}
+.pickset button[aria-pressed=true]{background:var(--tape);color:var(--ont);box-shadow:none}
+#needShapes{grid-template-columns:repeat(4,1fr);margin-bottom:8px}
+#needIsland{grid-template-columns:1fr}
 #needTip{margin-bottom:16px}
-#dNeed h3{font-size:14px;font-weight:600;color:var(--mute)}
-.many{display:flex;align-items:center;gap:8px;min-height:52px}
-.many b{flex:1}
-.many small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
-.many button{width:48px;min-height:44px;border-radius:10px;background:var(--soft);font-size:22px;font-weight:600;line-height:1}
-.many span{width:32px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
-#needMany:not(:empty){margin:-8px 0 20px}
-#needMany .many{scroll-margin:16px}
+#needName p{margin:8px 0 20px}
+.qty{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0 20px}
+.qty label{display:flex;align-items:center;gap:6px;min-height:52px;padding:4px 10px 4px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;line-height:1.3;cursor:text}
+.qty label.on{box-shadow:inset 0 0 0 2px var(--tape);background:var(--soft)}
+.qty span{flex:1}
+.qty small{display:block;font-size:12px;font-weight:400;color:var(--mute)}
+.qty input{flex:none;width:46px!important;min-height:40px!important;padding:4px!important;text-align:center;font-size:18px!important;font-weight:600;font-variant-numeric:tabular-nums}
+.qty i{font-style:normal;font-size:14px;font-weight:400;color:var(--mute)}
 .needrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line)}
 .needrow span{color:var(--warn);font-size:15px}
 .needrow.opt1:not(.ok) span{color:var(--mute)}
 .needrow[aria-expanded=true]{border-bottom-color:transparent}
 .needrow small{display:block;font-size:13px;color:var(--mute)}
+.needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
 .fit{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px;border-bottom:1px solid var(--line);scroll-margin:16px}
 .fit.side{border-bottom:0;padding-bottom:8px}
-.fit button{min-height:44px;padding:4px 12px;border-radius:10px;background:var(--soft);font-size:15px;font-weight:600;text-align:left;border:2px solid transparent}
-.fit button[aria-pressed=true]{background:var(--tape);color:var(--ont)}
-.needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
-.grid small em{font-style:normal;color:var(--warn)}
+.fit button{min-height:44px;padding:4px 12px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;text-align:left}
+.fit button[aria-pressed=true]{background:var(--tape);color:var(--ont);box-shadow:none}
 #dDim .two2{display:flex;gap:8px}
 #dDim .two2>*{flex:1 1 0;width:0}
-select{font:inherit;color:inherit;min-height:52px;padding:8px;border:1px solid var(--edge);border-radius:10px;background:var(--bg)}
+select{min-height:48px;padding:8px;border:1px solid var(--edge);border-radius:var(--r);background:var(--surf)}
 
 /* 치수표 */
 #table{flex:1;overflow-y:auto;min-height:0;padding:0 16px max(32px,env(safe-area-inset-bottom))}
 #table>div{max-width:560px;margin:0 auto}
-.rows{list-style:none;margin:0;padding:0}
+.rows{list-style:none;margin:16px 0 0;padding:0 16px;background:var(--surf);border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+.rows:empty{display:none}
 .rows li{border-bottom:1px solid var(--line)}
+.rows li:last-child{border-bottom:0}
 .row{display:grid;grid-template-columns:24px auto 1fr;gap:4px 12px;align-items:baseline;width:100%;text-align:left;padding:12px 0;min-height:56px}
 .row .no{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 .row .nm{font-size:15px;color:var(--mute);text-align:right}
@@ -183,37 +202,37 @@ select{font:inherit;color:inherit;min-height:52px;padding:8px;border:1px solid v
 .row .v small{font-size:14px;font-weight:400;color:var(--mute);margin-left:4px}
 .row .v.none{font-size:16px;color:var(--warn)}
 .empty{padding:40px 0;color:var(--mute)}
-#table h2{font-size:16px;margin-top:32px}
+#table h2{font-size:16px;font-weight:600;margin-top:32px}
 .save{margin-top:32px;display:grid;gap:8px}
 .save h2{margin:0!important}
-label.f{display:grid;gap:6px;font-weight:600;font-size:14px}
-label.f small,.note{font-weight:400;font-size:14px;color:var(--mute)}
-input[type=text],textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--edge);border-radius:10px;background:var(--bg);min-height:52px}
+.note{font-weight:400;font-size:14px;color:var(--mute)}
+input[type=text],textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--surf);min-height:48px}
+input[type=text]:focus,textarea:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
 textarea{resize:none;display:block}
 .warn{font-size:14px;color:var(--warn)}
 
 /* 입력 창. 값과 글 메모는 화면 가운데, 나머지는 아래에서 올라온다 */
-dialog{border:0;color:inherit;background:var(--bg);padding:0}
-dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:62dvh;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.28)}
+dialog{border:0;color:inherit;background:var(--surf);padding:0}
+dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:62dvh;border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.24)}
 dialog.sheet[open]{display:flex;flex-direction:column}
 dialog.sheet::backdrop{background:transparent}
-#dDim,#dNote{inset:0;margin:auto;width:calc(100% - 32px);max-width:480px;height:fit-content;max-height:calc(100dvh - 32px);border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.32)}
-#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,14,16,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
-#toast[hidden]{display:none}
-dialog.ask{width:min(400px,calc(100% - 32px));border-radius:14px;padding:20px}
+#dDim,#dNote{inset:0;margin:auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
+#toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,12,12,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
+dialog.ask{width:min(400px,calc(100% - 32px));border-radius:18px;padding:24px}
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
 dialog.ask p{margin:8px 0 20px;color:var(--mute)}
 dialog.ask .two{display:grid;gap:8px}
-dialog h2{font-size:18px;line-height:1.35}
-.shead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 16px;flex:none}
-.shead .txt{min-height:44px;padding:0 12px;color:var(--mute);font-weight:600}
-.shead h2{outline:0}
-.sbody{overflow-y:auto;padding:4px 16px max(16px,env(safe-area-inset-bottom));overscroll-behavior:contain}
-.val{display:flex;gap:8px;margin-bottom:8px}
+dialog h2{font-size:18px;font-weight:600;line-height:1.35}
+.shead{display:flex;align-items:center;gap:4px;padding:10px 10px 6px 20px;flex:none}
+.shead h2{flex:1;font-size:17px;outline:0}
+.shead .txt{min-height:40px;padding:0 12px;color:var(--mute);font-weight:600}
+.sbody{overflow-y:auto;padding:6px 20px max(20px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+#dDim .sbody,#dNote .sbody{padding-bottom:16px}
+.val{display:flex;gap:8px;margin-bottom:10px}
 .val label{position:relative;flex:1}
-.val button{flex:0 0 56px;border-radius:10px;background:var(--soft);font-size:26px;font-weight:600;line-height:1}
-.val input{font-size:28px!important;font-weight:700;font-variant-numeric:tabular-nums;padding:8px 48px 8px 12px!important;min-height:60px!important}
-.val input::placeholder{font-size:18px;font-weight:400;color:var(--mute)}
+.val button{flex:0 0 52px;border-radius:var(--r);background:var(--soft);font-size:24px;font-weight:600;line-height:1}
+.val input{font-size:26px!important;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 48px 6px 12px!important;min-height:56px!important}
+.val input::placeholder{font-size:17px;font-weight:400;color:var(--mute)}
 .val span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute)}
 .opt{display:flex;align-items:center;gap:12px;padding:4px 0}
 .opt>b{flex:0 0 52px;font-size:14px;font-weight:600;color:var(--mute)}
@@ -222,23 +241,22 @@ dialog h2{font-size:18px;line-height:1.35}
 .opt button[aria-pressed=true]{border-color:var(--ink)}
 .opt i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(128,128,128,.6)}
 .opt svg{width:44px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
-#lz{display:grid;gap:4px;margin-bottom:8px}
+#lz{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-bottom:10px}
+#lz .btn{flex:1 1 100%;min-height:44px}
+#lz .note{flex:1 1 100%}
+#lz .note:empty{display:none}
 #hz{flex:none;padding:0 16px}
 #hzMsg:not(:empty){padding:12px 0}
-#lz .all,#hz .all{min-height:44px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--edge)}
+#lz .all,#hz .all{min-height:36px;font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--edge)}
 .acts2{display:flex;gap:8px;margin-top:12px}
 .acts2 .btn{flex:1}
-/* 태블릿을 눕혀 자판이 올라온 낮은 화면: 적기 단추까지 한눈에 보이게 옆으로 편다 */
+/* 태블릿을 눕혀 자판이 올라온 낮은 화면: 값과 이름·메모를 옆으로 놓아 창을 낮춘다 */
 @media(max-height:480px) and (min-width:700px){
-#dDim,#dNote{max-width:880px;max-height:80dvh}
-#dDim .shead,#dNote .shead{padding-block:0}
-#stepVal,#noteForm{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}
-#noteForm{grid-template-columns:1fr 160px}
-#stepVal .val,#lz{grid-row:1;margin:0}
-#stepVal .two2,#stepVal .acts2{grid-row:2}
-#stepVal .val,#stepVal .two2{grid-column:1}
-#lz,#stepVal .acts2{grid-column:2}
-#stepVal .acts2,#noteForm .acts2{margin:0}
+#dDim,#dNote{max-width:880px}
+#dDim .shead,#dNote .shead{padding-block:4px 0}
+#stepVal{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}
+#stepVal .val,#lz{margin:0}
+#lz{grid-column:1/3}
 }
 </style>
 </head>
@@ -279,10 +297,12 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
 <main id="site" hidden>
   <div class="head">
     <button class="back" id="siteBack"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>현장 목록</button>
-    <h1 id="siteName"></h1><button class="txt" id="siteRen">이름 바꾸기</button><button class="txt" id="pickOff" hidden>취소</button>
+    <h1 id="siteName"></h1><button class="txt" id="siteRen">이름 바꾸기</button><button class="txt" id="pickOff" hidden>취소</button><button class="go" id="arrOff" hidden>완료</button>
   </div>
   <div class="scroll" id="siteScroll">
     <p class="empty" id="siteEmpty">아직 사진이 없습니다. 사진을 찍으면 여기에 모입니다.</p>
+    <div class="ghead" id="gridHead" hidden><p id="shotCount"></p><button class="txt" id="bArr">순서 바꾸기</button></div>
+    <p class="note" id="arrTip" hidden>사진을 끌어서 옮기거나 화살표를 누르세요. 이 순서대로 공유됩니다.</p>
     <ul class="grid" id="shotGrid"></ul>
     <button class="del" id="siteDel">이 현장 지우기</button>
   </div>
@@ -310,7 +330,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
       <button class="tab" role="tab" id="tPhoto" aria-controls="photo" aria-selected="true">사진</button>
       <button class="tab" role="tab" id="tTable" aria-controls="table" aria-selected="false">치수표·저장 <b id="cnt"></b></button>
     </div>
-    <button id="workDone">완료</button>
+    <button class="go" id="workDone">완료</button>
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
@@ -354,7 +374,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
 </main>
 
 <dialog class="sheet" id="dDim" aria-labelledby="dDimT">
-  <div class="shead"><h2 id="dDimT" tabindex="-1" autofocus>잰 값을 적으세요</h2><button class="txt" id="dCancel">취소</button></div>
+  <div class="shead"><h2 id="dDimT" tabindex="-1" autofocus>잰 값을 적으세요</h2><button class="txt" id="dCancel">취소</button><button class="go" id="dSave" form="stepVal">적기</button></div>
   <div class="sbody">
     <form id="stepVal">
       <div class="val">
@@ -368,16 +388,14 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
         <p class="note" id="lzMsg" role="status"></p>
       </div>
       <div class="two2"><select id="vneed" aria-label="치수 이름"></select><input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 바닥에서 수도까지)"></div>
-      <div class="acts2"><button class="btn main" id="dSave">적기</button></div>
     </form>
   </div>
 </dialog>
 
 <dialog class="sheet" id="dNote" aria-labelledby="dNoteT">
-  <div class="shead"><h2 id="dNoteT" tabindex="-1" autofocus>글 메모</h2><button class="txt" id="nCancel">취소</button></div>
+  <div class="shead"><h2 id="dNoteT" tabindex="-1" autofocus>글 메모</h2><button class="txt" id="nCancel">취소</button><button class="go" id="nSave" form="noteForm">적기</button></div>
   <form class="sbody" id="noteForm">
     <textarea id="noteTxt" rows="3" maxlength="120" aria-label="메모 내용" placeholder="예: 벽이 기울어 있음"></textarea>
-    <div class="acts2"><button class="btn main" id="nSave">적기</button></div>
   </form>
 </dialog>
 
@@ -394,9 +412,9 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
   <div class="sbody">
     <p class="note" id="needTip" role="status"></p>
     <h3>가구</h3><div class="pickset" id="needKind" role="group" aria-label="가구"></div>
-    <div id="needShape" hidden><h3 id="needShapeT">주방 모양</h3><div class="pickset" id="needShapes" role="group" aria-labelledby="needShapeT"></div></div>
+    <div id="needShape" hidden><h3 id="needShapeT">주방 모양</h3><div class="pickset" id="needShapes" role="group" aria-labelledby="needShapeT"></div><div class="pickset" id="needIsland"></div></div>
     <div id="needName" hidden><h3><label for="needNameTxt">가구 이름</label></h3><p><input type="text" id="needNameTxt" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="목록에 없는 가구 (예: 화장대)"></p></div>
-    <div id="needMore"><h3>현장에 있는 것</h3><div class="pickset" id="needExtra" role="group" aria-label="현장에 있는 것"></div><div id="needMany"></div>
+    <div id="needMore"><h3 id="qtyT">현장에 있는 것 <small>개수를 적고, 없으면 비워 두세요</small></h3><div class="qty" id="needQty" role="group" aria-labelledby="qtyT"></div>
     <h3>재야 할 치수</h3><div id="needRows"></div></div>
   </div>
 </dialog>
@@ -866,7 +884,7 @@ cv.addEventListener('pointermove', e => {
   paint();
 });
 function up(e){
-  if(!ptr.has(e.pointerId)) return;
+  if(!ptr.has(e.pointerId)) return; tapAt = performance.now();
   const p = ptr.get(e.pointerId); ptr.delete(e.pointerId);
   if(e.type === 'pointercancel'){ cancelAct(); baseHint(); paint(); return; }
   const a = act; loupe = null;
@@ -893,6 +911,10 @@ function up(e){
   paint();
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+// 사진을 눌러 가운데 창을 열면, 휴대폰 브라우저가 같은 누름을 창 안의 단추(줄자 연결, -, +)에 한 번 더 전한다. 사진에서 시작한 누름은 사진에서 끝내고, 그래도 들어오는 것은 막는다
+let tapAt = 0;
+cv.addEventListener('touchend', e => { if(e.cancelable) e.preventDefault(); }, {passive: false});
+document.addEventListener('click', e => { if(performance.now() - tapAt < 450 && e.target.closest?.('dialog')){ e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* ── 입력 창 ── */
 let editing = null, isNew = false;
@@ -1081,14 +1103,18 @@ $('lzAll').onclick = () => laserConnect(true);
    [코드, 이름, 방향]. 방향은 w 가로, h 세로, d 비스듬(깊이), x 세로만 아니면 됨. 코드는 나중에 3D·견적·CAD가 값을 찾는 열쇠라 바꾸지 않는다 */
 const WALL = l => [`wall_w_${l}`, `${l.toUpperCase()}벽 전체 폭`, 'x'], HIGH = [['ceiling_h_l','천장 높이 왼쪽','h'], ['ceiling_h_r','천장 높이 오른쪽','h']];
 const SPOT = (c, n) => [[`${c}_w_top`,`${n} 자리 폭 위`,'w'], [`${c}_w_bottom`,`${n} 자리 폭 아래`,'w'], [`${c}_h_l`,`${n} 자리 높이 왼쪽`,'h'], [`${c}_h_r`,`${n} 자리 높이 오른쪽`,'h'], [`${c}_d`,`${n} 자리 깊이`,'d']];
-const SHAPES = {i: ['일자형', 'a'], l: ['ㄱ자형', 'ab'], u: ['ㄷ자형', 'abc']}, KINDS = {
-  ...Object.fromEntries(Object.entries(SHAPES).flatMap(([s, [n, ws]]) => [['kitchen', '주방'], ['sub', '보조주방']].map(([k, m]) => [`${k}_${s}`, [`${n} ${m}`, [...[...ws].map(WALL), ...HIGH]]]))), // 보조주방도 주방처럼 벽과 천장을 잰다
-  ...Object.fromEntries([['closet', '붙박이장'], ['entry', '현관장'], ['bath', '욕실장'], ['storage', '수납장'], ['gongteul', '공틀장'], ['other', '기타가구']].map(([k, n]) => [k, [n, SPOT(k, n)]]))
+// 11자형은 싱크볼이 있는 벽이 A벽, 마주 보는 벽이 B벽이고 두 벽 사이도 잰다. 주방에만 있다
+const SHAPES = {i: ['일자형', 'a'], l: ['ㄱ자형', 'ab'], u: ['ㄷ자형', 'abc'], ii: ['11자형', 'ab']}, GAP = ['wall_gap', 'A벽에서 B벽까지', 'x'], KINDS = {
+  ...Object.fromEntries(Object.entries(SHAPES).flatMap(([s, [n, ws]]) => [['kitchen', '주방'], ['sub', '보조주방']].filter(([k]) => k === 'kitchen' || s !== 'ii').map(([k, m]) => [`${k}_${s}`, [`${n} ${m}`, [...[...ws].map(WALL), ...HIGH, ...(s === 'ii' ? [GAP] : [])]]]))), // 보조주방도 주방처럼 벽과 천장을 잰다
+  ...Object.fromEntries([['closet', '붙박이장'], ['entry', '현관장'], ['bath', '욕실장'], ['storage', '수납장'], ['gongteul', '공틀장'], ['fridge', '냉장고장'], ['homebar', '홈바'], ['other', '기타가구']].map(([k, n]) => [k, [n, SPOT(k, n)]]))
 };
+// 아일랜드는 주방 모양을 고른 뒤 따로 켠다(plan.island). 아일랜드를 찍은 사진은 방 이름을 '주방 아일랜드'로 적는다
+const ISLAND = [['island_w', '아일랜드 자리 폭', 'w'], ['island_d', '아일랜드 자리 깊이', 'd'], ['island_gap', '주방 가구에서 아일랜드까지', 'd']];
 // 고르는 순서. 주방과 보조주방은 고른 뒤 모양을 고른다. 기타가구는 적은 이름이 치수 이름에 들어간다
-const FURN = [['kitchen', '주방'], ['closet', '붙박이장'], ['entry', '현관장'], ['bath', '욕실장'], ['storage', '수납장'], ['gongteul', '공틀장'], ['sub', '보조주방'], ['other', '기타가구']];
-const famOf = p => p?.kind?.replace(/_[ilu]$/, '') || '', shapeOf = p => /^(?:kitchen|sub)_([ilu])$/.exec(p?.kind || '')?.[1] || '';
-const kindList = plan => plan.kind === 'other' && plan.name ? SPOT('other', plan.name) : KINDS[plan.kind][1];
+const FURN = [['kitchen', '주방'], ['closet', '붙박이장'], ['entry', '현관장'], ['bath', '욕실장'], ['storage', '수납장'], ['gongteul', '공틀장'], ['sub', '보조주방'], ['fridge', '냉장고장'], ['homebar', '홈바'], ['other', '기타가구']];
+const famOf = p => p?.kind?.replace(/_(?:ii|[ilu])$/, '') || '', shapeOf = p => /^(?:kitchen|sub)_(ii|[ilu])$/.exec(p?.kind || '')?.[1] || '';
+const baseList = plan => plan.kind === 'other' && plan.name ? SPOT('other', plan.name) : KINDS[plan.kind][1];
+const kindList = plan => [...baseList(plan), ...(plan.island && famOf(plan) === 'kitchen' ? ISLAND : [])];
 // 넷째 칸의 v는 둘 중 한 가지로 재는 것(왼쪽 벽에서 또는 오른쪽 벽에서). 고른 쪽은 치수의 as에 적는다. opt는 안 재도 남은 치수로 세지 않는다
 const SIDE = (c, n, o) => [`${c}_from_wall`, `가까운 벽에서 ${n}까지`, 'w', {...o, v: [[`${c}_from_left`, `왼쪽 벽에서 ${n}까지`], [`${c}_from_right`, `오른쪽 벽에서 ${n}까지`]]}];
 const FLOOR = (c, n) => [`${c}_from_floor`, `바닥에서 ${n}까지`, 'h'], BACK = (c, n) => [...FLOOR(c, n), {v: [[`${c}_from_floor`, `바닥에서 ${n}까지`], [`${c}_from_back`, `뒤쪽 벽에서 ${n}까지`]]}];
@@ -1097,20 +1123,19 @@ const EXTRAS = {
   water: ['수도', [SIDE('water', '수도'), BACK('water', '수도')]],
   drain: ['배수구', [SIDE('drain', '배수구'), BACK('drain', '배수구')]],
   manifold: ['분배기', [['manifold_w','분배기 폭','w'], ['manifold_h','분배기 높이','h'], SIDE('manifold', '분배기'), FLOOR('manifold', '분배기')]],
-  gas: ['가스', [SIDE('gas', '가스'), FLOOR('gas', '가스')]],
+  gas: ['가스 배관', [SIDE('gas', '가스 배관'), FLOOR('gas', '가스 배관')]],
   vent: ['후드 배기구', [SIDE('vent', '후드 배기구'), FLOOR('vent', '후드 배기구')]],
   outlet: ['콘센트', [SIDE('outlet', '콘센트'), FLOOR('outlet', '콘센트')]],
   panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], SIDE('panel', '분전함'), FLOOR('panel', '분전함')]],
   column: ['기둥', [['column_w','기둥 폭','w'], ['column_d','기둥 깊이','d'], SIDE('column', '기둥')]],
-  beam: ['보', [FLOOR('beam', '보'), ['beam_d','보 깊이','d'], SIDE('beam', '보', {opt: 1}), ['beam_w','보 폭','w', {opt: 1}]]], // 보가 벽 전체를 지나면 위치와 폭은 적지 않는다
+  beam: ['단내림', [FLOOR('beam', '단내림'), ['beam_d','단내림 깊이','d'], SIDE('beam', '단내림', {opt: 1}), ['beam_w','단내림 폭','w', {opt: 1}]]], // 예전 이름은 보. 단내림이 벽 전체를 지나면 위치와 폭은 적지 않는다
   door: ['문', [SIDE('door', '문')]],
   crown: ['몰딩', [['crown_h','몰딩 높이','h']]],
   base: ['걸레받이', [['baseboard_h','걸레받이 높이','h']]],
   curtain: ['커튼박스', [['curtain_box_d','커튼박스 깊이','d']]],
-  step: ['현관 바닥 단', [['step_h','현관 바닥 단 높이','h']]],
-  fridge: ['냉장고 자리', [['fridge_w','냉장고 자리 폭','w'], ['fridge_h','냉장고 자리 높이','h'], ['fridge_d','냉장고 자리 깊이','d']]]
-};
-const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).map(n => [n[0], n]));
+  step: ['바닥 단차', [['step_h','바닥 단차 높이','h']]]
+}; // 냉장고 자리는 빼고 가구 목록의 냉장고장으로 잰다
+const NEED = new Map([...Object.values(KINDS), ...Object.values(EXTRAS)].flatMap(x => x[1]).concat(ISLAND).map(n => [n[0], n]));
 // 같은 것이 여러 개면 plan.extra에 그 수만큼 들어 있다. 둘째부터는 코드 끝에 _2, _3이 붙고 이름은 '창문 2 폭'이 된다
 const countOf = (plan, k) => plan?.extra?.filter(x => x === k).length || 0;
 const GROUP = new Map(Object.entries(EXTRAS).flatMap(([k, [, list]]) => list.map(n => [n[0], k])));
@@ -1125,7 +1150,7 @@ function slotOf(c){ // 치수에 붙은 코드로 필수 치수를 찾는다. �
 const needName = (c, as) => { if(!c) return ''; const s = slotOf(c); return s[3]?.v?.find(v => v[0] === as)?.[1] || s[1]; };
 const nameOf = it => needName(it.need, it.as), codeOf = it => it.need ? (it.as ? it.as + splitCode(it.need)[1] : it.need) : ''; // codeOf: 치수표에 적는 공통 코드
 // 공통 이름으로 바꾸기 전에 적은 치수
-const OLD = {front_wall_w: '정면 벽 폭', side_wall_w: '옆벽 폭', left_wall_w: '왼쪽 벽 폭', right_wall_w: '오른쪽 벽 폭', space_w_top: '폭 위', space_w_bottom: '폭 아래', space_h_l: '높이 왼쪽', space_h_r: '높이 오른쪽', space_d: '깊이', beam_h: '바닥에서 보까지'};
+const OLD = {front_wall_w: '정면 벽 폭', side_wall_w: '옆벽 폭', left_wall_w: '왼쪽 벽 폭', right_wall_w: '오른쪽 벽 폭', space_w_top: '폭 위', space_w_bottom: '폭 아래', space_h_l: '높이 왼쪽', space_h_r: '높이 오른쪽', space_d: '깊이', beam_h: '바닥에서 단내림까지', fridge_w: '냉장고 자리 폭', fridge_h: '냉장고 자리 높이'};
 function renew(x){ // 예전 코드를 새 코드로 읽는다. 신발장(shoe)은 현관장(entry)으로 바꾸고, 어느 벽인지 알 수 없는 것은 그대로 둔다
   if(x.plan?.kind === 'shoe') x = {...x, plan: {...x.plan, kind: 'entry'}};
   const k = x.plan?.kind, to = c => {
@@ -1158,10 +1183,10 @@ function setPlan(plan){ // 같은 방의 다른 사진에도 함께 적어 둔�
 }
 function joinRoom(){ // 방 이름을 다 적으면 그 방에서 정해 둔 것을 따른다
   const p = sameRoom(sibs, room).find(x => x.plan)?.plan, me = shot?.plan; if(!p && !me) return;
-  setPlan(p ? {kind: p.kind, ...(p.name ? {name: p.name} : {}), extra: Object.keys(EXTRAS).flatMap(k => Array(Math.max(countOf(p, k), countOf(me, k))).fill(k))} : me);
+  setPlan(p ? {kind: p.kind, ...(p.name ? {name: p.name} : {}), ...(p.island ? {island: 1} : {}), extra: Object.keys(EXTRAS).flatMap(k => Array(Math.max(countOf(p, k), countOf(me, k))).fill(k))} : me);
 }
 // 아직 선도 긋지 않은 치수만 다음 차례로 본다
-const needOpen = () => { const its = roomItems(), w = wallOf(room); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c) && !(w && c.startsWith('wall_w_') && c !== 'wall_w_' + w)); }; // 'A벽' 사진에서는 다른 벽의 폭을 권하지 않는다
+const needOpen = () => { const its = roomItems(), w = wallOf(room), isl = /아일랜드$/.test(room.trim()); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c) && !(w && c.startsWith('wall_w_') && c !== 'wall_w_' + w) && !(isl && /^(?:wall_|ceiling_)/.test(c))); }; // 'A벽' 사진에서는 다른 벽의 폭을, 아일랜드 사진에서는 벽과 천장을 권하지 않는다
 function named(it, c, as){ // 치수에 이름을 붙인다. 왼쪽 벽인지 오른쪽 벽인지, 바닥인지 뒤쪽 벽인지는 선의 자리와 방향으로 먼저 정해 두고 사람이 바꿀 수 있다
   const {need, needAuto, as: was, ...o} = it; if(!c) return o; const v = NEED.get(splitCode(c)[0])?.[3]?.v;
   return {...o, need: c, ...(v ? {as: as || v[v[0][0].endsWith('_left') ? (it.ax + it.bx < 1 ? 0 : 1) : lineDir(it) === 'h' ? 0 : 1][0]} : {})};
@@ -1198,7 +1223,7 @@ function giveNeeds(map, auto){ // map: 치수 id → 코드 또는 [코드, 어�
   if(items.some(i => map.has(i.id))) change(() => { items = put(items); }); else refresh();
 }
 function autoNeed(){
-  const plan = planNow(), base = KINDS[plan?.kind] && kindList(plan); if(!base) return;
+  const plan = planNow(), base = KINDS[plan?.kind] && baseList(plan); if(!base) return; // 아일랜드는 자동으로 맞추지 않는다
   const have = new Set(roomItems().map(i => i.need)), free = freeDims(), map = new Map(), big = (a, b) => b.value - a.value, midX = i => (i.ax + i.bx) / 2, wall = new Map([[room, items], ...sameRoom(sibs, room).map(x => [x.room, x.items])].flatMap(([r, l]) => l.map(i => [i.id, wallOf(r)]))), inRow = i => (wall.get(i.id) || '').charCodeAt(0) * 2 + midX(i) || midX(i), midY = i => (i.ay + i.by) / 2;
   const fill = (type, dir, where, order = where) => { // 큰 값부터 고르고, 둘째는 첫째와 비슷할 때(80% 이상)만 쓴다. 그다음 사진에서의 위치로 왼쪽·오른쪽, 위·아래를 나눈다
     const codes = base.filter(n => n[2] === type), open = codes.filter(n => !have.has(n[0])); if(!open.length) return;
@@ -1215,40 +1240,52 @@ function autoNeed(){
   if(map.size) giveNeeds(map, true);
 }
 let fitAt = null; // 맞출 값을 고르는 중인 필수 치수
+function needBtn(text, on, fn, key = text){ const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.dataset.key = key; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); fillNeed(); }; return b; }
 function fillNeed(){
-  const plan = planNow() || {kind: '', extra: []}, its = roomItems();
-  const btn = (text, on, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.setAttribute('aria-pressed', on); b.onclick = () => { fn(); fillNeed(); }; return b; };
-  const fam = famOf(plan), kindTo = k => { fitAt = null; const {name, ...o} = plan; setPlan({...o, kind: k, ...(k === 'other' && name ? {name} : {})}); autoNeed(); };
-  $('needKind').replaceChildren(...FURN.map(([k, n]) => btn(n, fam === k, () => kindTo(KINDS[k] ? k : `${k}_${shapeOf(plan) || 'i'}`))), btn('확인 안 함', !plan.kind, () => setPlan({...plan, kind: ''})));
-  $('needShape').hidden = !shapeOf(plan); $('needShapeT').textContent = fam === 'sub' ? '보조주방 모양' : '주방 모양';
-  $('needShapes').replaceChildren(...Object.entries(SHAPES).map(([s, [n]]) => btn(n, shapeOf(plan) === s, () => kindTo(`${fam}_${s}`))));
+  const plan = planNow() || {kind: '', extra: []}, its = roomItems(), sb = $('dNeed').querySelector('.sbody'), y = sb.scrollTop, f = document.activeElement?.dataset?.key; // 다시 그려도 보던 자리와 누른 단추를 그대로 둔다
+  // cur: 누를 때의 것을 읽는다. 개수 칸은 다시 그리지 않아서 위의 plan은 지난 것일 수 있다
+  const btn = needBtn, fam = famOf(plan), sh = shapeOf(plan), cur = () => planNow() || {kind: '', extra: []}, kindTo = k => { fitAt = null; const {name, island, ...o} = cur(); setPlan({...o, kind: k, ...(k === 'other' && name ? {name} : {}), ...(island && k.startsWith('kitchen_') ? {island} : {})}); autoNeed(); };
+  $('needKind').replaceChildren(...FURN.map(([k, n]) => btn(n, fam === k, () => kindTo(KINDS[k] ? k : KINDS[`${k}_${sh}`] ? `${k}_${sh}` : `${k}_i`))), btn('확인 안 함', !plan.kind, () => setPlan({...cur(), kind: ''})));
+  $('needShape').hidden = !sh; $('needShapeT').textContent = fam === 'sub' ? '보조주방 모양' : '주방 모양';
+  $('needShapes').replaceChildren(...Object.entries(SHAPES).filter(([s]) => KINDS[`${fam}_${s}`]).map(([s, [n]]) => btn(n, sh === s, () => kindTo(`${fam}_${s}`))));
+  $('needIsland').hidden = fam !== 'kitchen'; $('needIsland').replaceChildren(btn('아일랜드도 있음', !!plan.island, () => { const {island, ...o} = cur(); fitAt = null; setPlan(island ? o : {...o, island: 1}); }));
   $('needName').hidden = plan.kind !== 'other'; if(document.activeElement !== $('needNameTxt')) $('needNameTxt').value = plan.name || '';
   $('needMore').hidden = !plan.kind; const autos = needList(plan).some(([c]) => its.some(i => i.need === c && i.needAuto));
-  $('needTip').textContent = !plan.kind ? '다 잰 뒤에 가구를 고르면, 적어 둔 치수와 견주어 빠진 곳을 알려 줍니다.' : (autos ? '적어 둔 치수를 선 방향과 크기로 맞췄습니다. 아래에서 맞는지 보고, 틀리면 눌러서 바꾸세요.' : '이미 쟀는데 안 잼으로 나오면 눌러서 잰 값을 고르세요.') + (/[lu]/.test(shapeOf(plan)) ? ' 벽 이름은 방 안에서 벽을 바라보고 왼쪽부터 A벽, B벽' + (shapeOf(plan) === 'u' ? ', C벽' : '') + '입니다.' : '');
-  $('needExtra').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => {
-    const m = countOf(plan, k), b = btn(m > 1 ? `${n} ${m}개` : n, m > 0, () => setPlan({...plan, extra: m ? plan.extra.filter(x => x !== k) : [...plan.extra, k]})), tap = b.onclick;
-    b.onclick = () => { tap(); if(!m) $('needMany').querySelector(`[data-k=${k}]`)?.scrollIntoView({block: 'nearest'}); }; return b; // 개수 칸이 가려져 있으면 보이게 올린다
+  $('needTip').textContent = !plan.kind ? '다 잰 뒤에 가구를 고르면, 적어 둔 치수와 견주어 빠진 곳을 알려 줍니다.' : (autos ? '적어 둔 치수를 선 방향과 크기로 맞췄습니다. 아래에서 맞는지 보고, 틀리면 눌러서 바꾸세요.' : '이미 쟀는데 안 잼으로 나오면 눌러서 잰 값을 고르세요.')
+    + (sh === 'ii' ? ' 벽 이름은 싱크볼이 있는 벽이 A벽, 마주 보는 벽이 B벽입니다.' : /[lu]/.test(sh) ? ' 벽 이름은 방 안에서 벽을 바라보고 왼쪽부터 A벽, B벽' + (sh === 'u' ? ', C벽' : '') + '입니다.' : '')
+    + (plan.island && fam === 'kitchen' ? " 아일랜드를 찍은 사진은 방 이름을 '주방 아일랜드'로 적으세요." : '');
+  $('needQty').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => { // 현장에 있는 것의 개수. 사람이 직접 적고, 비우면 없는 것
+    const m = countOf(plan, k), l = document.createElement('label'), t = document.createElement('span'), s = document.createElement('small'), i = document.createElement('input'), u = document.createElement('i');
+    t.textContent = n; s.textContent = '왼쪽부터 1번'; s.hidden = m < 2; t.append(s); u.textContent = '개'; l.className = m ? 'on' : '';
+    Object.assign(i, {type: 'text', inputMode: 'numeric', maxLength: 2, autocomplete: 'off', value: m || ''}); i.dataset.key = 'q_' + k; i.setAttribute('enterkeyhint', 'done'); i.setAttribute('aria-label', n + ' 개수');
+    i.oninput = () => {
+      const v = i.value.replace(/\D/g, '').slice(0, 2); if(v !== i.value) i.value = v;
+      const c = Math.min(20, Number(v) || 0), p = planNow(); if(!p || countOf(p, k) === c) return;
+      fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k), ...Array(c).fill(k)]}); s.hidden = c < 2; l.className = c ? 'on' : ''; fillRows();
+    };
+    i.onchange = () => { i.value = countOf(planNow(), k) || ''; };
+    i.onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); i.blur(); } };
+    l.append(t, i, u); return l;
   }));
-  $('needMany').replaceChildren(...Object.entries(EXTRAS).filter(([k]) => countOf(plan, k)).map(([k, [n]]) => { // 고른 것의 개수
-    const m = countOf(plan, k), d = document.createElement('div'), t = document.createElement('b'), v = document.createElement('span'); d.className = 'many'; d.dataset.k = k; t.textContent = n; v.textContent = m; if(m > 1){ const s = document.createElement('small'); s.textContent = '왼쪽부터 1번'; t.append(s); }
-    const step = (text, say, to) => { const b = btn(text, false, () => setPlan({...plan, extra: [...plan.extra.filter(x => x !== k), ...Array(to).fill(k)]})); b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', `${n} ${say}`); b.disabled = to < 1 || to > 9; return b; };
-    d.append(t, step('-', '하나 빼기', m - 1), v, step('+', '하나 더하기', m + 1)); return d;
-  }));
-  const free = freeDims();
+  fillRows();
+  sb.scrollTop = y; if(f) sb.querySelector(`[data-key="${CSS.escape(f)}"]`)?.focus({preventScroll: true});
+}
+function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 부분만 다시 그린다
+  const plan = planNow() || {kind: '', extra: []}, its = roomItems(), free = freeDims(), btn = needBtn;
   $('needRows').replaceChildren(...needList(plan).flatMap(([c, n, d, o]) => {
     const it = its.find(i => i.need === c && i.value != null), line = its.some(i => i.need === c), b = document.createElement('button'), t = document.createElement('b'), v = document.createElement('span'), measure = () => { fitAt = null; $('dNeed').close(); if(want !== c) goNeed(c); };
-    b.className = 'needrow' + (it ? ' ok' : ''); t.textContent = it ? nameOf(it) : n; v.textContent = it ? label(it) : line ? '값 없음' : o?.opt ? '필요하면 재기' : '안 잼'; if(o?.opt) b.classList.add('opt1'); b.append(t, v);
+    b.className = 'needrow' + (it ? ' ok' : ''); b.dataset.key = 'r_' + c; t.textContent = it ? nameOf(it) : n; v.textContent = it ? label(it) : line ? '값 없음' : o?.opt ? '필요하면 재기' : '안 잼'; if(o?.opt) b.classList.add('opt1'); b.append(t, v);
     if(it?.needAuto){ const m = document.createElement('small'); m.textContent = '자동으로 맞춤'; t.append(m); }
     const many = it || (free.length && !line); if(!many){ b.onclick = measure; return [b]; }
     const open = fitAt === c; b.setAttribute('aria-expanded', open); b.onclick = () => { fitAt = open ? null : c; fillNeed(); $('needRows').querySelector('.fit')?.scrollIntoView({block: 'nearest'}); };
     if(!open) return [b];
     const box = document.createElement('div'), dir = d === 'x' ? 'd' : d, name = {w: '가로', h: '세로', d: '비스듬히'}; box.className = 'fit';
-    const chip = (text, on, fn) => { const k = btn(text, on, fn); box.append(k); return k; }, pickIt = i => { fitAt = null; const map = new Map(); if(it) map.set(it.id, null); if(i) map.set(i.id, c); giveNeeds(map, false); if(i && o?.v) fitAt = c; };
+    const chip = (text, on, fn) => { const k = btn(text, on, fn, 'f_' + text); box.append(k); return k; }, pickIt = i => { fitAt = null; const map = new Map(); if(it) map.set(it.id, null); if(i) map.set(i.id, c); giveNeeds(map, false); if(i && o?.v) fitAt = c; };
     if(it) chip(`${name[lineDir(it)]} ${label(it)}`, true, () => pickIt(it));
     for(const i of [...free].sort((a, b) => (lineDir(b) === dir) - (lineDir(a) === dir))) chip([`${name[lineDir(i)]} ${label(i)}`, i.memo].filter(Boolean).join(' · '), false, () => pickIt(i));
     if(it) chip('아직 안 잼', false, () => pickIt(null)); else { const k = chip('지금 재기', false, () => {}); k.onclick = measure; }
     if(!it || !o?.v) return [b, box];
-    const side = document.createElement('div'); side.className = 'fit side'; side.append(...o.v.map(([k, t]) => btn(t.slice(0, t.indexOf('에서') + 2), it.as === k, () => giveNeeds(new Map([[it.id, [c, k]]]), false)))); // 어느 벽에서 쟀는지 고른다
+    const side = document.createElement('div'); side.className = 'fit side'; side.append(...o.v.map(([k, t]) => btn(t.slice(0, t.indexOf('에서') + 2), it.as === k, () => giveNeeds(new Map([[it.id, [c, k]]]), false), 's_' + k))); // 어느 벽에서 쟀는지 고른다
     return [b, side, box];
   }));
 }
@@ -1382,7 +1419,7 @@ const byMade = (a, b) => a.made - b.made;
 function clearPics(){ for(const u of urls) URL.revokeObjectURL(u); urls = []; }
 async function openHome(n){
   const [list, shots] = [await all('sites'), (await all('shots')).sort(byMade)]; if(n !== turnNo) return;
-  const rows = list.map(s => { const h = shots.filter(x => x.site === s.id); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => b.at - a.at);
+  const rows = list.map(s => { const h = shots.filter(x => x.site === s.id).sort(byOrder(s.order || [])); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => b.at - a.at);
   site = null; clearPics();
   $('siteRows').replaceChildren(...rows.map(({s, h, at}) => card(picture(h.find(x => x.thumb)?.thumb), s.name, `사진 ${h.length}장 · ${dayText(at)}`, () => go('#/' + s.id))));
   rows.forEach(({s}, k) => { if(s.done){ const m = document.createElement('span'); m.className = 'fin'; m.textContent = ' · 실측 완료'; $('siteRows').children[k].querySelector('small').append(m); } });
@@ -1407,18 +1444,21 @@ $('askNo').onclick = () => $('dAsk').close();
 $('askYes').onclick = () => { $('dAsk').close(); onYes?.(); onYes = null; };
 
 /* ── 현장 한 곳의 사진 ── */
-const shotsOf = async id => (await all('shots')).filter(x => x.site === id).sort(byMade).map(renew);
+// 사진 순서. 순서를 바꾼 적이 있으면 현장 기록의 order를 따르고, 그 뒤에 넣은 사진은 넣은 차례로 뒤에 붙는다
+const byOrder = o => (a, b) => { const i = o.indexOf(a.id), j = o.indexOf(b.id); return (i < 0) - (j < 0) || (i < 0 ? a.made - b.made : i - j); };
+const shotsOf = async id => { const s = await get('sites', id); return (await all('shots')).filter(x => x.site === id).sort(byOrder(s?.order || [])).map(renew); };
 let scrolled = {id: '', y: 0};
 $('siteScroll').onscroll = () => { if(site && !$('site').hidden) scrolled = {id: site.id, y: $('siteScroll').scrollTop}; };
 async function openSite(s, n){
   const shots = await shotsOf(s.id); if(n !== turnNo) return;
   site = s; clearPics(); siteErr('');
   const pics = shots.map(x => picture(x.thumb));
-  $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => picking ? togglePick(x.id) : go(`#/${s.id}/${x.id}`))));
-  [...$('shotGrid').querySelectorAll('button')].forEach((b, k) => { const t = document.createElement('span'); t.className = 'tick'; t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; b.dataset.id = shots[k].id; b.append(t);
+  $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => picking ? togglePick(x.id) : arranging ? null : go(`#/${s.id}/${x.id}`))));
+  $('shotCount').textContent = `사진 ${shots.length}장`;
+  [...$('shotGrid').children].forEach((li, k) => { const b = li.firstElementChild, t = document.createElement('span'); b.classList.add('card'); t.className = 'tick'; t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; li.dataset.id = b.dataset.id = shots[k].id; b.append(t); li.append(moveBtns(li));
     const x = shots[k], mates = sameRoom(shots, x.room), plan = planIn(shots, x), left = needLeft(plan, mates.length ? mates.flatMap(y => y.items) : x.items).length;
     if(needList(plan).length){ const m = document.createElement(left ? 'em' : 'span'); m.textContent = left ? ` · ${left}곳 남음` : ' · 다 잼'; b.querySelector('small').append(m); } });
-  setPicking(null);
+  arranging = false; setPicking(null);
   $('siteEmpty').hidden = shots.length > 0; $('bShare').disabled = !shots.length;
   const y = scrolled.id === s.id ? scrolled.y : 0; show('site'); $('siteScroll').scrollTop = y;
   for(const [k, x] of shots.entries()) if(!x.thumb){ // 새로 넣었거나 고친 사진만 작은 사진을 다시 만든다
@@ -1446,7 +1486,7 @@ $('siteDel').onclick = () => askSiteDel(site);
 
 /* ── 실측 완료. 안 잰 치수를 방별로 알려 주고, 완료하면 현장 목록에 표시한다 ── */
 function drawDone(){
-  const at = site?.done; $('doneRow').hidden = !!picking || !$('shotGrid').children.length;
+  const at = site?.done; $('doneRow').hidden = !!picking || arranging || !$('shotGrid').children.length;
   $('doneBtn').hidden = !!at; $('doneP').hidden = $('doneOff').hidden = !at; $('doneDay').textContent = at ? `${dayText(at)} 실측 완료` : '';
 }
 function leftBy(shots){ // 방마다 남은 것. 방 이름이 없는 사진은 한 장씩 따로 본다
@@ -1484,21 +1524,68 @@ $('doneBtn').onclick = async () => {
 $('doneOff').onclick = () => setDone(0);
 
 /* ── 공유할 사진 고르기. 공유를 누르면 들어오고, 휴대폰의 뒤로 가기로도 빠져나간다 ── */
-let picking = null; // 고른 사진의 id 모음. 고르는 중이 아니면 null
-function setPicking(v){
-  picking = v; const on = !!v, all = $('shotGrid').children.length;
-  $('site').classList.toggle('picking', on);
-  for(const n of ['siteBack', 'siteRen', 'barSite', 'siteDel']) $(n).hidden = on;
-  $('pickOff').hidden = $('barPick').hidden = !on;
-  $('siteName').textContent = on ? '공유할 사진을 고르세요' : site.name;
-  for(const b of $('shotGrid').querySelectorAll('button')) on ? b.setAttribute('aria-pressed', v.has(b.dataset.id)) : b.removeAttribute('aria-pressed');
+let picking = null, arranging = false; // picking: 고른 사진의 id 모음(고르는 중이 아니면 null), arranging: 사진 순서를 바꾸는 중
+function siteChrome(){ // 고르기와 순서 바꾸기에 맞춰 현장 화면의 단추를 보이고 숨긴다
+  const p = !!picking, a = arranging, n = $('shotGrid').children.length;
+  $('site').classList.toggle('picking', p); $('site').classList.toggle('arranging', a);
+  for(const id of ['siteBack', 'siteRen', 'barSite', 'siteDel']) $(id).hidden = p || a;
+  $('pickOff').hidden = $('barPick').hidden = !p; $('arrOff').hidden = $('arrTip').hidden = !a;
+  $('gridHead').hidden = !n || a; $('bArr').hidden = p || n < 2;
+  $('siteName').textContent = p ? '공유할 사진을 고르세요' : a ? '사진 순서 바꾸기' : site.name;
   drawDone();
+}
+function setPicking(v){
+  picking = v; const all = $('shotGrid').children.length;
+  for(const b of $('shotGrid').querySelectorAll('.card')) v ? b.setAttribute('aria-pressed', v.has(b.dataset.id)) : b.removeAttribute('aria-pressed');
+  siteChrome();
   $('shareAll').textContent = `전체 ${all}장 공유`; $('sharePick').textContent = v?.size ? `고른 ${v.size}장 공유` : '선택 공유'; $('sharePick').disabled = !v?.size;
 }
 function togglePick(id){ picking.has(id) ? picking.delete(id) : picking.add(id); setPicking(picking); }
 $('bShare').onclick = () => { history.pushState({in: 1, pick: 1}, '', location.hash); setPicking(new Set()); };
 $('pickOff').onclick = () => history.back();
 $('shareAll').onclick = () => share(); $('sharePick').onclick = () => share(picking);
+
+/* ── 사진 순서 바꾸기. 사진을 끌어 옮기거나 화살표로 한 칸씩 옮긴다. 휴대폰의 뒤로 가기로도 끝난다 ── */
+$('bArr').onclick = () => { history.pushState({in: 1, pick: 1}, '', location.hash); arranging = true; siteChrome(); };
+$('arrOff').onclick = () => history.back();
+async function saveOrder(){ const s = {...site, order: [...$('shotGrid').children].map(li => li.dataset.id)}; if(await write([['sites', s.id, s]]) && site?.id === s.id) site = s; }
+function moveBtns(li){ // 한 칸씩 옮기는 단추
+  const d = document.createElement('div'); d.className = 'mv';
+  for(const [say, k, path] of [['앞으로', -1, 'M15 5l-7 7 7 7'], ['뒤로', 1, 'M9 5l7 7-7 7']]){
+    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', `이 사진 ${say} 옮기기`); b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+    b.onclick = () => { const to = k < 0 ? li.previousElementSibling : li.nextElementSibling; if(!to) return; k < 0 ? to.before(li) : to.after(li); b.focus(); saveOrder(); };
+    d.append(b);
+  }
+  return d;
+}
+let drag = null; // 끌고 있는 사진
+$('shotGrid').addEventListener('pointerdown', e => {
+  if(!arranging || drag || (e.pointerType === 'mouse' && e.button) || !e.target.closest('.pic')) return;
+  const li = e.target.closest('li'), r = li.getBoundingClientRect(); e.preventDefault();
+  drag = {li, id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, gx: e.clientX - r.left, gy: e.clientY - r.top, on: false};
+  try{ $('shotGrid').setPointerCapture(e.pointerId); }catch(_){}
+});
+$('shotGrid').addEventListener('pointermove', e => {
+  if(!drag || e.pointerId !== drag.id) return; drag.cx = e.clientX; drag.cy = e.clientY;
+  if(!drag.on){ if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return; drag.on = true; drag.li.classList.add('lift'); dragLoop(); }
+  dragMove();
+});
+function dragMove(){ // 손가락 밑에 있는 사진 자리로 옮기고, 끄는 사진은 손가락을 따라오게 한다
+  const {li, cx, cy} = drag, g = $('shotGrid'), kids = [...g.children];
+  const over = kids.find(x => { if(x === li) return false; const r = x.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; });
+  if(over) kids.indexOf(over) < kids.indexOf(li) ? over.before(li) : over.after(li);
+  const r = g.getBoundingClientRect(); li.style.transform = `translate(${cx - r.left - drag.gx - li.offsetLeft}px,${cy - r.top - drag.gy - li.offsetTop}px)`;
+}
+function dragLoop(){ // 화면 위나 아래 끝으로 끌면 목록을 굴린다
+  if(!drag?.on) return; const s = $('siteScroll'), r = s.getBoundingClientRect(), m = 72, v = drag.cy < r.top + m ? drag.cy - r.top - m : drag.cy > r.bottom - m ? drag.cy - r.bottom + m : 0;
+  if(v){ const y = s.scrollTop; s.scrollTop += v / 4; if(s.scrollTop !== y) dragMove(); }
+  requestAnimationFrame(dragLoop);
+}
+function dragEnd(e){
+  if(!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if(!d.on) return;
+  d.li.classList.remove('lift'); d.li.style.transform = ''; saveOrder();
+}
+$('shotGrid').addEventListener('pointerup', dragEnd); $('shotGrid').addEventListener('pointercancel', dragEnd);
 
 /* ── 공유. 크롬은 한 번에 10장, 50MB까지만 다른 앱으로 넘겨준다. 그보다 많으면 10장씩 나눠 보내거나, 기기에 저장한 뒤 카카오톡에서 고른다 ── */
 const SHARE_N = 10, SHARE_MB = 45;
