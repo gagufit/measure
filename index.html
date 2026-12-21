@@ -1031,6 +1031,23 @@ function sheetOpen(d){ // 창을 연 바로 뒤에 부른다. 화면에 그리�
   } else kbUntil = 0;
   placeSheets();
 }
+/* 점검용: 주소 끝에 ?debug 를 붙여 열면 창 자리가 어떻게 바뀌는지 화면 위에 적어 보여 준다. 평소에는 아무것도 하지 않는다 */
+const DBG = /[?&]debug/.test(location.search) || (() => { try{ return localStorage.getItem('dbg') === '1'; }catch(e){ return false; } })() ? Object.assign(document.createElement('pre'), {id: 'dbg'}) : null;
+let dbgT0 = 0, dbgLines = [], dbgLast = '';
+function dbg(ev){
+  if(!DBG) return;
+  const d = lifted?.d?.open ? lifted.d : document.querySelector('#dDim[open],#dNote[open]'), r = d?.getBoundingClientRect();
+  const vv = window.visualViewport, line = [Math.round(performance.now() - dbgT0) + 'ms', ev, '화면' + innerHeight, 'vv' + Math.round(vv?.height || 0) + '/' + Math.round(vv?.offsetTop || 0), '자판' + Math.round(kbNow()) + '(기억' + (kbMem[innerWidth] || '-') + ')', r ? '창위' + Math.round(r.top) + '·아래' + Math.round(r.bottom) : '창없음'].join(' ');
+  if(ev === '그림' && line.replace(/^\S+ /, '') === dbgLast) return; dbgLast = line.replace(/^\S+ /, '');
+  dbgLines = [...dbgLines, line].slice(-18); DBG.textContent = '점검 v7 · 폭' + innerWidth + ' · 터치' + matchMedia('(pointer: coarse)').matches + '\n' + dbgLines.join('\n');
+}
+if(DBG){
+  DBG.style.cssText = 'position:fixed;left:4px;top:4px;z-index:2147483647;margin:0;padding:6px;max-width:calc(100% - 8px);font:11px/1.35 monospace;white-space:pre-wrap;background:rgba(0,0,0,.78);color:#fff;border-radius:6px;pointer-events:none';
+  document.body.append(DBG);
+  const watch = () => { if(document.querySelector('#dDim[open],#dNote[open]')){ dbg('그림'); requestAnimationFrame(watch); } };
+  const open0 = sheetOpen; sheetOpen = d => { if(midSheet(d)){ dbgT0 = performance.now(); dbgLines = []; dbgLast = ''; } open0(d); dbg('열기'); requestAnimationFrame(watch); };
+  for(const [o, n] of [[window, 'resize'], [window.visualViewport, 'resize'], [window.visualViewport, 'scroll']]) o?.addEventListener(n, () => dbg(o === window ? '화면바뀜' : 'vv' + n), true);
+}
 addEventListener('resize', placeSheets);
 if(window.visualViewport){ visualViewport.addEventListener('resize', placeSheets); visualViewport.addEventListener('scroll', placeSheets); }
 kbFull[innerWidth] = innerHeight;
