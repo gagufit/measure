@@ -219,7 +219,8 @@ dialog{border:0;color:inherit;background:var(--surf);padding:0}
 dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:62dvh;border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.24)}
 dialog.sheet[open]{display:flex;flex-direction:column}
 dialog.sheet::backdrop{background:transparent}
-#dDim,#dNote{inset:0;margin:auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
+/* 값 창과 글 메모 창은 화면 맨 위에 놓는다. 자판이 올라와도 움직이지 않는다 */
+#dDim,#dNote{inset:max(8px, env(safe-area-inset-top)) 0 auto;margin:0 auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,12,12,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
 dialog.ask{width:min(400px,calc(100% - 32px));border-radius:18px;padding:24px}
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
@@ -926,7 +927,12 @@ function showSheet(d, it){ hint(''); d.showModal(); lifted = {d, it}; $('work').
 function relift(){ // 입력 창과 자판에 가려지지 않게 잰 곳을 위로 올려 보여 준다
   if(!lifted?.d.open || $('photo').hidden || !img || !W) return;
   const {d, it} = lifted; lift = 0;
-  const R = rect(), y = it.type === 'dim' ? (it.ay + it.by) / 2 : it.y, cy = R.y + y * R.h, top = d.getBoundingClientRect().top - cv.getBoundingClientRect().top;
+  const R = rect(), y = it.type === 'dim' ? (it.ay + it.by) / 2 : it.y, cy = R.y + y * R.h, cvR = cv.getBoundingClientRect(), top = d.getBoundingClientRect().top - cvR.top;
+  if(d === $('dDim') || d === $('dNote')){ // 맨 위 창: 잰 곳이 창 아래, 자판 위에 보이게 사진을 옮긴다
+    const a = d.getBoundingClientRect().bottom - cvR.top, vb = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight, b = Math.min(cvR.bottom, vb) - cvR.top;
+    if(cy < a + 30 || cy > b - 30) lift = cy - (a + b) / 2;
+    paint(); return;
+  }
   lift = Math.max(0, cy - Math.max(40, top / 2)); paint();
 }
 function edit(it, fresh){
@@ -996,9 +1002,18 @@ $('noteForm').onsubmit = e => {
 };
 function commit(it){ change(() => { isNew ? items.push(it) : items = items.map(i => i.id === it.id ? it : i); }); }
 
-// 아이폰에서 자판이 입력 창을 가리지 않게 올린다
+// 자판이 입력 창을 가리지 않게 한다(아이폰은 화면 크기가 그대로이고 자판이 위를 덮는다). 자판이 오르내리면 잰 곳이 계속 보이게 사진을 옮긴다
+addEventListener('resize', () => { if(lifted?.d.open) requestAnimationFrame(relift); });
 if(window.visualViewport){
-  const f = () => { const gap = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop); for(const d of document.querySelectorAll('dialog.sheet')){ d.style.bottom = gap + 'px'; d.style.maxHeight = gap > 80 ? (visualViewport.height - 24) + 'px' : ''; } };
+  const f = () => {
+    const gap = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop);
+    for(const d of document.querySelectorAll('dialog.sheet')){
+      d.style.maxHeight = gap > 80 ? (visualViewport.height - 24) + 'px' : '';
+      if(d === $('dDim') || d === $('dNote')) d.style.top = visualViewport.offsetTop > 0 ? (visualViewport.offsetTop + 8) + 'px' : ''; // 맨 위 창은 보이는 화면의 맨 위에 둔다
+      else d.style.bottom = gap + 'px';
+    }
+    if(lifted?.d.open) relift();
+  };
   visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f);
 }
 
