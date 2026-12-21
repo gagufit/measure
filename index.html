@@ -219,8 +219,8 @@ dialog{border:0;color:inherit;background:var(--surf);padding:0}
 dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:62dvh;border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.24)}
 dialog.sheet[open]{display:flex;flex-direction:column}
 dialog.sheet::backdrop{background:transparent}
-/* 가운데보다 조금 아래: 위쪽 24%를 비우고 남은 곳의 가운데에 놓는다 */
-#dDim,#dNote{inset:24dvh 0 0;margin:auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(76dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
+/* 화면 아래쪽에 붙인다. 자판이 올라오면 화면이 줄어드는 만큼 함께 올라가 자판 바로 위에 놓인다 */
+#dDim,#dNote{inset:auto 0 0;margin:0 auto 8px;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,12,12,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
 dialog.ask{width:min(400px,calc(100% - 32px));border-radius:18px;padding:24px}
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
