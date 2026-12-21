@@ -219,7 +219,8 @@ dialog{border:0;color:inherit;background:var(--surf);padding:0}
 dialog.sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:100%;max-width:560px;max-height:62dvh;border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgba(0,0,0,.24)}
 dialog.sheet[open]{display:flex;flex-direction:column}
 dialog.sheet::backdrop{background:transparent}
-#dDim,#dNote{inset:0;margin:auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
+/* 가운데보다 조금 아래: 위쪽 24%를 비우고 남은 곳의 가운데에 놓는다 */
+#dDim,#dNote{inset:24dvh 0 0;margin:auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(76dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,12,12,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
 dialog.ask{width:min(400px,calc(100% - 32px));border-radius:18px;padding:24px}
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
@@ -276,7 +277,7 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
     <p class="warn" id="homeErr" role="alert"></p>
     <section class="talk" id="talk" aria-labelledby="h-talk" hidden><div>
 <h2 id="h-talk">의견 보내기</h2>
-<p>틀린 치수, 넣고 싶은 모델, 불편한 점을 알려 주세요. 확인해서 고칠게요.</p>
+<p>틀린 치수 이름, 넣고 싶은 가구나 항목, 불편한 점을 알려 주세요. 확인해서 고칠게요.</p>
 <div class="talk-act"><a id="talk-fb" href="#" target="_blank" rel="noopener" hidden>의견 보내기</a><a id="talk-dn" class="talk-sub" href="#" target="_blank" rel="noopener" hidden>후원하기</a></div>
 </div></section>
     <p class="fine" id="offOk" hidden>인터넷이 안 되는 곳에서도 열 수 있게 준비됐습니다.</p>
