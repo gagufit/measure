@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <script>
 // 사진과 치수가 밖으로 나가지 않게 막는 설정: 어떤 서버에도 연결할 수 없다. worker-src는 인터넷 없이 열리게 화면을 보관하는 sw.js만 허용한다.
 // 클로드 링크에서는 링크 쪽이 외부 연결을 막고, 이 설정을 넣으면 파일 저장 기능까지 막히므로 넣지 않는다.
@@ -1000,7 +1000,7 @@ $('noteForm').onsubmit = e => {
 };
 function commit(it){ change(() => { isNew ? items.push(it) : items = items.map(i => i.id === it.id ? it : i); }); }
 
-// 자판이 입력 창을 가리지 않게 한다(아이폰은 화면 크기가 그대로이고 자판이 위를 덮는다). 자판이 오르내리면 잰 곳이 계속 보이게 사진을 옮긴다
+// 자판이 입력 창을 가리지 않게 한다(화면 크기는 그대로 두고 자판이 위를 덮게 했다. 안드로이드에서 화면이 두 번 끊겨 줄던 문제, 12-22). 자판이 오르내리면 잰 곳이 계속 보이게 사진을 옮긴다
 addEventListener('resize', () => { if(lifted?.d.open) requestAnimationFrame(relift); });
 if(window.visualViewport){
   const f = () => {
