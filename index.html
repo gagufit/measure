@@ -784,9 +784,11 @@ function paintNow(){
   }
 }
 function sizeStage(){
-  if($('work').classList.contains('sheetOn') && W) return; // 치수·메모 창이 떠 있는 동안은 자판 때문에 화면이 줄어도 뒤 사진을 그대로 둔다
   const b = $('stage').getBoundingClientRect(); if(!b.width) return;
-  W = b.width; H = b.height; const d = Math.min(3, devicePixelRatio || 1);
+  const on = $('work').classList.contains('sheetOn');
+  if(on && W && Math.abs(b.width - W) < 1) return; // 치수·메모 창이 떠 있는 동안은 자판 때문에 높이만 줄어도 뒤 사진을 그대로 둔다
+  W = b.width; H = b.height; const d = Math.min(3, devicePixelRatio || 1); // 화면을 돌려 폭이 바뀌면 창이 떠 있어도 새 크기에 맞춘다
+  if(on) cv.style.height = H + 'px';
   cv.width = Math.round(W * d); cv.height = Math.round(H * d); relift(); paintNow();
 }
 new ResizeObserver(sizeStage).observe($('stage'));
@@ -794,7 +796,7 @@ new ResizeObserver(sizeStage).observe($('stage'));
 let hintT = 0;
 function hint(msg){ clearTimeout(hintT); $('hint').firstElementChild.textContent = msg; $('hint').hidden = !msg; }
 function baseHint(){
-  if(styling) return hint('');
+  if(styling || $('dDim').open || $('dNote').open) return hint(''); // 치수·메모 창이 떠 있는 동안은 사진 위 안내를 띄우지 않는다
   const it = items.find(i => i.id === sel);
   if(it) return hint((it.need ? nameOf(it) + ': ' : '') + (it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '끝을 끌면 길이를 바꾸고, 숫자를 끌면 옮깁니다. 다른 곳을 누르면 끝납니다'));
   if(mode === 'note') return hint('메모를 넣을 곳을 누르세요');
@@ -975,7 +977,7 @@ function focusVal(){ const v = $('val'); v.focus(); v.setSelectionRange(v.value.
 function closed(){ // 다 적은 치수선은 골라 둔 채로 두어 끝을 옮기거나 지울 수 있게 한다
   $('work').classList.remove('sheetOn'); cv.style.height = ''; sizeStage(); if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = laser.last = null; lift = 0; pick(id); refresh();
 }
-function shut(d){ closed(); d.close(); }
+function shut(d){ d.close(); closed(); } // 창을 먼저 닫아야 닫은 뒤의 안내가 나온다
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open && (editing?.type === 'note') === (d === $('dNote'))) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
 $('dCancel').onclick = () => shut($('dDim')); $('nCancel').onclick = () => shut($('dNote'));
 
@@ -1015,17 +1017,22 @@ function commit(it){ change(() => { isNew ? items.push(it) : items = items.map(i
 
 // 자판이 입력 창을 가리지 않게 한다(화면 크기는 그대로 두고 자판이 위를 덮게 했다. 안드로이드에서 화면이 두 번 끊겨 줄던 문제, 12-22). 자판이 오르내리면 잰 곳이 계속 보이게 사진을 옮긴다
 addEventListener('resize', () => { if(lifted?.d.open) requestAnimationFrame(relift); });
-if(window.visualViewport){
+// 안드로이드 크롬은 자판이 화면을 덮을 때 보이는 영역 크기도 그대로라, 자판 높이는 virtualKeyboard로 받는다(아이폰은 visualViewport로 계산)
+const vk = navigator.virtualKeyboard; if(vk) try{ vk.overlaysContent = true; }catch(_){}
+if(window.visualViewport || vk){
   const f = () => {
-    const gap = Math.max(0, innerHeight - visualViewport.height - visualViewport.offsetTop);
-    for(const d of document.querySelectorAll('dialog.sheet')){
-      d.style.maxHeight = gap > 80 ? (visualViewport.height - 24) + 'px' : '';
-      if(d === $('dDim') || d === $('dNote')) d.style.top = visualViewport.offsetTop > 0 ? (visualViewport.offsetTop + 8) + 'px' : ''; // 맨 위 창은 보이는 화면의 맨 위에 둔다
+    const vv = window.visualViewport, top = vv ? vv.offsetTop : 0, kb = vk?.boundingRect.height || 0;
+    const gap = Math.max(kb, vv ? innerHeight - vv.height - vv.offsetTop : 0), room = innerHeight - top - gap; // room: 자판 위에 보이는 높이
+    for(const d of document.querySelectorAll('dialog.sheet, dialog.ask')){
+      d.style.maxHeight = gap > 80 ? (room - 24) + 'px' : '';
+      if(d === $('dDim') || d === $('dNote')) d.style.top = top > 0 ? (top + 8) + 'px' : ''; // 맨 위 창은 보이는 화면의 맨 위에 둔다
+      else if(d.classList.contains('ask')){ d.style.top = top + 'px'; d.style.bottom = gap + 'px'; } // 가운데 창은 자판 위 남은 자리의 가운데에 둔다
       else d.style.bottom = gap + 'px';
     }
     if(lifted?.d.open) relift();
   };
-  visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f);
+  if(window.visualViewport){ visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f); }
+  vk?.addEventListener('geometrychange', f);
 }
 
 /* ── 블루투스 줄자 (보쉬 GLM 50-27 CG) ──
