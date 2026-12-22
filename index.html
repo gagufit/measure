@@ -346,7 +346,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
-    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 주방 A벽)"><button id="bStyle">모양</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4v5h-5"/><path d="M18.5 9A7 7 0 1 0 19 14"/></svg>사진 회전</button></div>
+    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 주방 A벽)"><button id="bStyle">치수 스타일</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4v5h-5"/><path d="M18.5 9A7 7 0 1 0 19 14"/></svg>사진 회전</button></div>
     <div id="roomPick" role="group" aria-label="이 현장에서 적은 방 이름" hidden></div>
     <div id="need"><button id="needAll"></button><div id="needGo" role="group" aria-label="남은 치수"></div></div>
     <div id="stage">
@@ -361,7 +361,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
     </div>
     <div class="bar" id="barSel" hidden>
       <button class="btn main" id="sEdit">고치기</button>
-      <button class="btn" id="sStyle">모양</button>
+      <button class="btn" id="sStyle">치수 스타일</button>
       <button class="btn bad" id="sDel">지우기</button>
       <button class="btn" id="sOff">닫기</button>
     </div>
@@ -615,18 +615,16 @@ const PRACTICE = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1
 <path d="M0 0H1600L1300 210H300Z" fill="#f3f1ec"/><path d="M0 0 300 210V880L0 1200Z" fill="#cfcac0"/><path d="M1600 0 1300 210V880L1600 1200Z" fill="#c6c1b6"/>
 <path d="M0 1200 300 880H1300L1600 1200Z" fill="#a98f70"/><g stroke="#947a5c" stroke-width="3"><path d="M500 880 320 1200M700 880 640 1200M900 880 960 1200M1100 880 1280 1200M210 976H1390M120 1072H1480"/></g>
 <rect x="300" y="210" width="1000" height="670" fill="#e6e2da"/>
-<path d="M300 210H1300V228H300Z" fill="#fff"/><path d="M300 862H1300V880H300Z" fill="#8d8375"/>
+<path d="M300 210H1300V228H300Z" fill="#fff"/>
 <rect x="800" y="340" width="360" height="250" fill="#fff"/><rect x="818" y="358" width="154" height="214" fill="#bcd3df"/><rect x="988" y="358" width="154" height="214" fill="#c7dbe5"/>
 <path d="M0 0 300 210V228L0 32Z" fill="#fff"/><path d="M1600 0 1300 210V228L1600 32Z" fill="#fff"/>
-<path d="M300 862V880L0 1200V1168Z" fill="#8d8375"/><path d="M1300 862V880L1600 1200V1168Z" fill="#8d8375"/>
-<ellipse cx="150" cy="232" rx="27" ry="58" fill="#b4afa5"/><ellipse cx="153" cy="232" rx="19" ry="43" fill="#55524c"/>
+<ellipse cx="240" cy="280" rx="21" ry="49" fill="#b4afa5"/><ellipse cx="242" cy="280" rx="15" ry="36" fill="#55524c"/>
 <g fill="#8b8f94"><rect x="930" y="700" width="16" height="200"/><rect x="990" y="700" width="16" height="200"/></g><circle cx="938" cy="698" r="13" fill="#c0392b"/><circle cx="998" cy="698" r="13" fill="#2d6da8"/>
-<circle cx="968" cy="800" r="20" fill="#77736b"/><circle cx="968" cy="800" r="12" fill="#33312d"/>
+<rect x="866" y="790" width="34" height="112" fill="#c4c1ba"/><ellipse cx="883" cy="790" rx="17" ry="6" fill="#33312d"/>
 <g fill="#9aa0a6"><rect x="1070" y="752" width="13" height="148"/><rect x="1100" y="752" width="13" height="148"/><rect x="1130" y="752" width="13" height="148"/><rect x="1160" y="752" width="13" height="148"/><rect x="1190" y="752" width="13" height="148"/></g>
 <rect x="1056" y="738" width="162" height="20" rx="5" fill="#c9a24a"/><rect x="1056" y="804" width="162" height="20" rx="5" fill="#c9a24a"/>
 <g fill="#2d6da8"><rect x="1069" y="724" width="15" height="14" rx="3"/><rect x="1099" y="724" width="15" height="14" rx="3"/><rect x="1129" y="724" width="15" height="14" rx="3"/><rect x="1159" y="724" width="15" height="14" rx="3"/><rect x="1189" y="724" width="15" height="14" rx="3"/></g>
 <rect x="400" y="560" width="70" height="46" rx="5" fill="#fff" stroke="#b9b4a9" stroke-width="3"/><circle cx="421" cy="583" r="9" fill="#8a867d"/><circle cx="449" cy="583" r="9" fill="#8a867d"/>
-<path d="M590 690v60h26" fill="none" stroke="#d3a727" stroke-width="13"/><rect x="576" y="672" width="28" height="24" fill="#7c7f83"/>
 </svg>`;
 
 /* ── 그리기. 화면과 저장 사진이 같은 함수를 쓴다. R: 사진이 놓인 자리, u: 글자 1px에 해당하는 크기 ── */
@@ -988,7 +986,7 @@ function edit(it, fresh){
 /* 모양 창: 고른 것이 있으면 그것을 바꾸고, 없으면 앞으로 새로 그릴 것의 모양을 바꾼다 */
 function openStyle(){
   const it = items.find(i => i.id === sel), type = it ? it.type : mode; styling = {type, id: it?.id};
-  $('dStyleT').textContent = (type === 'note' ? '글 메모 모양' : '치수선 모양') + (it ? '' : ' (새로 그릴 것)');
+  $('dStyleT').textContent = (type === 'note' ? '글 메모 스타일' : '치수 스타일') + (it ? '' : ' (새로 그릴 것)');
   $('styleAll').textContent = type === 'note' ? '이 사진의 글 메모에 모두 적용' : '이 사진의 치수선에 모두 적용';
   fillStyle(); it ? showSheet($('dStyle'), it) : $('dStyle').showModal(); baseHint(); paint();
 }
