@@ -987,12 +987,25 @@ function sign(c){ // 값 끝에 - 나 + 를 붙이고, 이어서 두께를 적�
   const v = $('val'), t = v.value.trim().replace(/[+-]$/, ''); v.value = t ? t + c : ''; v.focus(); v.setSelectionRange(v.value.length, v.value.length);
 }
 for(const [id, c] of [['adjM', '-'], ['adjP', '+']]){ $(id).onpointerdown = e => e.preventDefault(); $(id).onclick = () => sign(c); }
-$('stepVal').onsubmit = e => {
-  e.preventDefault(); const r = readVal();
+function dimNow(){ // 치수 창에 적힌 대로 만든 치수
+  const r = readVal();
   const it = {...editing, ...r, memo: $('memo').value.trim(), measuredAt: r.value == null ? null : (editing.value === r.value && editing.measuredAt) || new Date().toISOString()};
-  const pickd = $('vneed').value, named2 = !$('vneed').hidden && pickd !== optKey(it.need, it.as) ? named(it, ...pickd.split('|')) : it;
-  commit(named2); shut($('dDim'));
-};
+  const pickd = $('vneed').value; return !$('vneed').hidden && pickd !== optKey(it.need, it.as) ? named(it, ...pickd.split('|')) : it;
+}
+$('stepVal').onsubmit = e => { e.preventDefault(); commit(dimNow()); shut($('dDim')); };
+// 치수 창이 떠 있을 때 뒤의 다른 치수를 누르면: 고친 것이 있으면 저장하고, 창만 그 치수로 바꾼다. 자판은 올리지 않는다(사용자 결정 12-22)
+$('dDim').addEventListener('click', e => {
+  const d = $('dDim'); if(e.target !== d || editing?.type !== 'dim') return;
+  const b = d.getBoundingClientRect(); if(e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) return; // 창 안
+  const c = cv.getBoundingClientRect(), hit = findAt([e.clientX - c.left, e.clientY - c.top]);
+  if(hit?.it.type !== 'dim' || hit.it.id === editing.id) return;
+  const next = dimNow(), same = k => JSON.stringify(next[k] ?? null) === JSON.stringify(editing[k] ?? null);
+  if(!['value', 'adj', 'memo', 'need', 'as'].every(same)) commit(next);
+  const it = items.find(i => i.id === hit.it.id); if(!it) return;
+  isNew = false; editing = {...it}; pending = editing; laser.last = null; lifted = {d, it};
+  $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기';
+  $('val').blur(); $('memo').blur(); laserUi(); sel = it.id; paint();
+});
 $('noteTxt').oninput = () => { if(editing) editing.text = $('noteTxt').value; paint(); }; // 적는 대로 사진 위에 보여 준다
 $('noteForm').onsubmit = e => {
   e.preventDefault(); const t = $('noteTxt').value.trim(); if(!t){ $('noteTxt').focus(); return; }
