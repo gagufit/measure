@@ -184,6 +184,8 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .needrow[aria-expanded=true]{border-bottom-color:transparent}
 .needrow small{display:block;font-size:13px;color:var(--mute)}
 .needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
+.needrow.donetog{color:var(--mute)}
+.needrow.donetog span{color:var(--mute);font-weight:600}
 .fit{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px;border-bottom:1px solid var(--line);scroll-margin:16px}
 .fit.side{border-bottom:0;padding-bottom:8px}
 .fit button{min-height:44px;padding:4px 12px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;text-align:left}
@@ -1014,7 +1016,14 @@ $('dDim').addEventListener('click', e => {
   if(hit?.it.id === editing.id) return; // 지금 고치는 치수를 누르면 그대로 둔다
   const next = dimNow(), same = k => JSON.stringify(next[k] ?? null) === JSON.stringify(editing[k] ?? null);
   if(!['value', 'adj', 'memo', 'need', 'as'].every(same)) commit(next);
-  if(hit?.it.type !== 'dim'){ shut(d); return; } // 치수가 없는 배경을 누르면 저장하고 창을 닫는다(사용자 결정 12-22)
+  if(hit?.it.type !== 'dim'){ // 치수가 없는 배경을 누르면 저장하고 창을 닫는다(사용자 결정 12-22)
+    shut(d); if(inCv) return;
+    // 사진 밖의 단추나 칸(위쪽 막대, 방 이름 칸 등)을 눌렀으면 다시 누르지 않아도 되게 이어서 누른다. 창이 떠 있는 동안 감춰 두었던 아래 단추 줄은 보이지 않던 것이라 누르지 않는다
+    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a[href], input, textarea, select, summary, label');
+    if(!el || el.closest('#barTools, #barSel, dialog') || el.disabled) return;
+    if(el.matches('input, textarea, select')) el.focus(); else el.click();
+    return;
+  }
   const it = items.find(i => i.id === hit.it.id); if(!it) return;
   isNew = false; editing = {...it}; pending = editing; laser.last = null; lifted = {d, it};
   $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기';
@@ -1307,7 +1316,18 @@ function fillNeed(){
 }
 function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 부분만 다시 그린다
   const plan = planNow() || {kind: '', extra: []}, its = roomItems(), free = freeDims(), btn = needBtn;
-  $('needRows').replaceChildren(...needList(plan).flatMap(([c, n, d, o]) => {
+  const rows = needList(plan).map(([c, n, d, o]) => ({done: its.some(i => i.need === c && i.value != null), els: needRow(c, n, d, o, its, free, btn)}));
+  const done = rows.filter(r => r.done), open = doneOpen || done.some(r => r.els.length > 1); // 다 잰 것은 접어 둔다(사용자 결정 12-22). 값을 고르는 중이면 펼친다
+  const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'needrow donetog'; tog.dataset.key = 'r_done'; tog.setAttribute('aria-expanded', open);
+  const tb = document.createElement('b'), ts = document.createElement('span'); tb.textContent = `다 잰 치수 ${done.length}개`; ts.textContent = open ? '접기 ▴' : '펼치기 ▾'; tog.append(tb, ts);
+  tog.onclick = () => { doneOpen = !open; if(open) fitAt = null; fillRows(); $('dNeed').querySelector('[data-key="r_done"]')?.focus({preventScroll: true}); };
+  const todo = rows.filter(r => !r.done).flatMap(r => r.els);
+  if(!todo.length && rows.length){ const p = document.createElement('p'); p.className = 'note'; p.textContent = '빠진 치수가 없습니다.'; todo.push(p); }
+  $('needRows').replaceChildren(...todo, ...(done.length ? [tog] : []), ...(open ? done.flatMap(r => r.els) : []));
+}
+let doneOpen = false; // '다 잰 치수'를 펼쳤는지
+function needRow(c, n, d, o, its, free, btn){ // 재야 할 치수 한 줄과, 눌렀을 때 펼치는 값 고르기
+  {
     const it = its.find(i => i.need === c && i.value != null), line = its.some(i => i.need === c), b = document.createElement('button'), t = document.createElement('b'), v = document.createElement('span'), measure = () => { fitAt = null; $('dNeed').close(); if(want !== c) goNeed(c); };
     b.className = 'needrow' + (it ? ' ok' : ''); b.dataset.key = 'r_' + c; t.textContent = it ? nameOf(it) : n; v.textContent = it ? label(it) : line ? '값 없음' : o?.opt ? '필요하면 재기' : '안 잼'; if(o?.opt) b.classList.add('opt1'); b.append(t, v);
     if(it?.needAuto){ const m = document.createElement('small'); m.textContent = '자동으로 맞춤'; t.append(m); }
@@ -1322,12 +1342,13 @@ function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 �
     if(!it || !o?.v) return [b, box];
     const side = document.createElement('div'); side.className = 'fit side'; side.append(...o.v.map(([k, t]) => btn(t.slice(0, t.indexOf('에서') + 2), it.as === k, () => giveNeeds(new Map([[it.id, [c, k]]]), false), 's_' + k))); // 어느 벽에서 쟀는지 고른다
     return [b, side, box];
-  }));
+  }
 }
-$('needAll').onclick = () => { pick(null); fitAt = null; fillNeed(); $('dNeed').showModal(); };
+$('needAll').onclick = () => { pick(null); fitAt = null; doneOpen = false; fillNeed(); $('dNeed').showModal(); };
 $('needOff').onclick = () => $('dNeed').close();
 // 현장에 있는 것: 고른 것만 개수 칸으로 보여 준다. 더 고를 때는 [+ 항목 더하기]로 목록 창을 연다(사용자 결정 12-22, 스크롤이 너무 길어서)
-const setCount = (k, c) => { const p = planNow(); if(!p) return; fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k), ...Array(clamp(c, 0, 20)).fill(k)]}); };
+// 개수를 바꿀 때 목록에 없는 예전 항목(예: 옛 냉장고 자리)은 함께 정리한다. 잰 치수는 사진 쪽에 따로 남아 있어 사라지지 않는다
+const setCount = (k, c) => { const p = planNow(); if(!p) return; fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k && EXTRAS[x]), ...Array(clamp(c, 0, 20)).fill(k)]}); };
 function fillQty(plan){
   const ks = Object.keys(EXTRAS).filter(k => countOf(plan, k) > 0);
   $('qtyS').textContent = ks.length ? '화살표로 개수를 바꾸세요' : '아직 고른 것이 없습니다';
@@ -1344,7 +1365,9 @@ function fillQty(plan){
 }
 function fillExtra(){
   const p = planNow() || {extra: []};
-  $('extraPick').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => { const on = countOf(p, k) > 0, b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', on); b.onclick = () => { setCount(k, on ? 0 : 1); fillExtra(); fillNeed(); }; return b; }));
+  $('extraPick').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => { // 누른 단추만 바꾸고 다시 그리지 않아서, 누른 단추에 포커스가 남는다
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', countOf(p, k) > 0);
+    b.onclick = () => { const on = countOf(planNow(), k) > 0; setCount(k, on ? 0 : 1); b.setAttribute('aria-pressed', !on); fillNeed(); }; return b; }));
 }
 $('qtyAdd').onclick = () => { if(!planNow()) return; fillExtra(); $('dExtra').showModal(); };
 $('extraOff').onclick = () => $('dExtra').close();
