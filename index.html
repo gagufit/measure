@@ -783,11 +783,13 @@ function paintNow(){
     ctx.beginPath(); ctx.arc(lx, ly, r, 0, 7); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
   }
 }
-new ResizeObserver(() => {
+function sizeStage(){
+  if($('work').classList.contains('sheetOn') && W) return; // 치수·메모 창이 떠 있는 동안은 자판 때문에 화면이 줄어도 뒤 사진을 그대로 둔다
   const b = $('stage').getBoundingClientRect(); if(!b.width) return;
   W = b.width; H = b.height; const d = Math.min(3, devicePixelRatio || 1);
   cv.width = Math.round(W * d); cv.height = Math.round(H * d); relift(); paintNow();
-}).observe($('stage'));
+}
+new ResizeObserver(sizeStage).observe($('stage'));
 
 let hintT = 0;
 function hint(msg){ clearTimeout(hintT); $('hint').firstElementChild.textContent = msg; $('hint').hidden = !msg; }
@@ -923,16 +925,12 @@ document.addEventListener('click', e => { if(performance.now() - tapAt < 450 && 
 /* ── 입력 창 ── */
 let editing = null, isNew = false;
 let lifted = null; // 입력 창이 떠 있는 동안 보여 줄 것
-function showSheet(d, it){ hint(''); d.showModal(); lifted = {d, it}; $('work').classList.toggle('sheetOn', d === $('dDim') || d === $('dNote')); relift(); } // 값을 적는 동안 뒤의 고치기·지우기 단추는 감춘다
+function showSheet(d, it){ hint(''); const top = d === $('dDim') || d === $('dNote'); if(top && H) cv.style.height = H + 'px'; d.showModal(); lifted = {d, it}; $('work').classList.toggle('sheetOn', top); relift(); } // 값을 적는 동안 뒤의 고치기·지우기 단추는 감춘다
 function relift(){ // 입력 창과 자판에 가려지지 않게 잰 곳을 위로 올려 보여 준다
   if(!lifted?.d.open || $('photo').hidden || !img || !W) return;
   const {d, it} = lifted; lift = 0;
   const R = rect(), y = it.type === 'dim' ? (it.ay + it.by) / 2 : it.y, cy = R.y + y * R.h, cvR = cv.getBoundingClientRect(), top = d.getBoundingClientRect().top - cvR.top;
-  if(d === $('dDim') || d === $('dNote')){ // 맨 위 창: 잰 곳이 창 아래, 자판 위에 보이게 사진을 옮긴다
-    const a = d.getBoundingClientRect().bottom - cvR.top, vb = window.visualViewport ? visualViewport.offsetTop + visualViewport.height : innerHeight, b = Math.min(cvR.bottom, vb) - cvR.top;
-    if(cy < a + 30 || cy > b - 30) lift = cy - (a + b) / 2;
-    paint(); return;
-  }
+  if(d === $('dDim') || d === $('dNote')){ paint(); return; } // 맨 위 창: 뒤 사진은 옮기지 않고 배경처럼 그대로 둔다(사용자 결정 12-22)
   lift = Math.max(0, cy - Math.max(40, top / 2)); paint();
 }
 function edit(it, fresh){
@@ -975,7 +973,7 @@ $('dStyle').addEventListener('close', () => { styling = null; lift = 0; baseHint
 // 창이 뜨면 바로 자판이 올라오게 값 칸을 고른다
 function focusVal(){ const v = $('val'); v.focus(); v.setSelectionRange(v.value.length, v.value.length); }
 function closed(){ // 다 적은 치수선은 골라 둔 채로 두어 끝을 옮기거나 지울 수 있게 한다
-  $('work').classList.remove('sheetOn'); if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = laser.last = null; lift = 0; pick(id); refresh();
+  $('work').classList.remove('sheetOn'); cv.style.height = ''; sizeStage(); if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = laser.last = null; lift = 0; pick(id); refresh();
 }
 function shut(d){ closed(); d.close(); }
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open && (editing?.type === 'note') === (d === $('dNote'))) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
