@@ -168,6 +168,8 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #needTip{margin-bottom:16px}
 #needName p{margin:8px 0 20px}
 .qty{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:8px 0 20px}
+#qtyAdd{width:100%;min-height:48px;margin:8px 0 20px}
+#needQty:not([hidden])+#qtyAdd{margin-top:0}
 .qty>div{display:flex;align-items:center;gap:4px;min-height:52px;padding:4px 4px 4px 14px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;line-height:1.3}
 .qty>div.on{box-shadow:inset 0 0 0 2px var(--tape);background:var(--soft)}
 .qty span{flex:1}
@@ -418,8 +420,17 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
     <h3>가구</h3><div class="pickset" id="needKind" role="group" aria-label="가구"></div>
     <div id="needShape" hidden><h3 id="needShapeT">주방 모양</h3><div class="pickset" id="needShapes" role="group" aria-labelledby="needShapeT"></div><div class="pickset" id="needIsland"></div></div>
     <div id="needName" hidden><h3><label for="needNameTxt">가구 이름</label></h3><p><input type="text" id="needNameTxt" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="목록에 없는 가구 (예: 화장대)"></p></div>
-    <div id="needMore"><h3 id="qtyT">현장에 있는 것 <small>화살표로 개수를 바꾸세요</small></h3><div class="qty" id="needQty" role="group" aria-labelledby="qtyT"></div>
+    <div id="needMore"><h3 id="qtyT">현장에 있는 것 <small id="qtyS">화살표로 개수를 바꾸세요</small></h3><div class="qty" id="needQty" role="group" aria-labelledby="qtyT"></div>
+    <button type="button" class="btn" id="qtyAdd">+ 항목 더하기</button>
     <h3>재야 할 치수</h3><div id="needRows"></div></div>
+  </div>
+</dialog>
+
+<dialog class="sheet" id="dExtra" aria-labelledby="dExtraT">
+  <div class="shead"><h2 id="dExtraT" tabindex="-1" autofocus>현장에 있는 것 고르기</h2><button class="txt" id="extraOff">다 골랐어요</button></div>
+  <div class="sbody">
+    <p class="note">현장에 있는 것을 누르세요. 개수는 고른 뒤 화살표로 바꿉니다.</p>
+    <div class="pickset" id="extraPick" role="group" aria-label="현장에 있는 것"></div>
   </div>
 </dialog>
 
@@ -1290,16 +1301,7 @@ function fillNeed(){
   $('needTip').textContent = !plan.kind ? '다 잰 뒤에 가구를 고르면, 적어 둔 치수와 견주어 빠진 곳을 알려 줍니다.' : (autos ? '적어 둔 치수를 선 방향과 크기로 맞췄습니다. 아래에서 맞는지 보고, 틀리면 눌러서 바꾸세요.' : '이미 쟀는데 안 잼으로 나오면 눌러서 잰 값을 고르세요.')
     + (sh === 'ii' ? ' 벽 이름은 싱크볼이 있는 벽이 A벽, 마주 보는 벽이 B벽입니다.' : /[lu]/.test(sh) ? ' 벽 이름은 방 안에서 벽을 바라보고 왼쪽부터 A벽, B벽' + (sh === 'u' ? ', C벽' : '') + '입니다.' : '')
     + (plan.island && fam === 'kitchen' ? " 아일랜드를 찍은 사진은 방 이름을 '주방 아일랜드'로 적으세요." : '');
-  $('needQty').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => { // 현장에 있는 것의 개수. 화살표로 바꾸고, 0이면 없는 것
-    const d = document.createElement('div'), t = document.createElement('span'), s = document.createElement('small'), v = document.createElement('b');
-    t.textContent = n; s.textContent = '왼쪽부터 1번'; t.append(s); v.setAttribute('aria-live', 'polite');
-    const show = c => { v.textContent = c; s.hidden = c < 2; d.className = c ? 'on' : ''; dn.disabled = c < 1; up.disabled = c > 19; };
-    const step = (say, path, by) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.key = `q_${k}_${by}`; b.setAttribute('aria-label', `${n} ${say}`); b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
-      b.onclick = () => { const p = planNow(); if(!p) return; const c = clamp(countOf(p, k) + by, 0, 20); fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k), ...Array(c).fill(k)]}); show(c); fillRows(); }; return b; };
-    const dn = step('하나 빼기', 'M15 5l-7 7 7 7', -1), up = step('하나 더하기', 'M9 5l7 7-7 7', 1);
-    show(countOf(plan, k)); d.append(t, dn, v, up); return d;
-  }));
-  fillRows();
+  fillQty(plan); fillRows();
   sb.scrollTop = y; if(f) sb.querySelector(`[data-key="${CSS.escape(f)}"]`)?.focus({preventScroll: true});
 }
 function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 부분만 다시 그린다
@@ -1323,6 +1325,28 @@ function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 �
 }
 $('needAll').onclick = () => { pick(null); fitAt = null; fillNeed(); $('dNeed').showModal(); };
 $('needOff').onclick = () => $('dNeed').close();
+// 현장에 있는 것: 고른 것만 개수 칸으로 보여 준다. 더 고를 때는 [+ 항목 더하기]로 목록 창을 연다(사용자 결정 12-22, 스크롤이 너무 길어서)
+const setCount = (k, c) => { const p = planNow(); if(!p) return; fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k), ...Array(clamp(c, 0, 20)).fill(k)]}); };
+function fillQty(plan){
+  const ks = Object.keys(EXTRAS).filter(k => countOf(plan, k) > 0);
+  $('qtyS').textContent = ks.length ? '화살표로 개수를 바꾸세요' : '아직 고른 것이 없습니다';
+  $('needQty').hidden = !ks.length;
+  $('needQty').replaceChildren(...ks.map(k => { // 0으로 줄이면 목록에서 빠진다
+    const n = EXTRAS[k][0], d = document.createElement('div'), t = document.createElement('span'), s = document.createElement('small'), v = document.createElement('b');
+    t.textContent = n; s.textContent = '왼쪽부터 1번'; t.append(s); v.setAttribute('aria-live', 'polite');
+    const show = c => { v.textContent = c; s.hidden = c < 2; d.className = 'on'; up.disabled = c > 19; };
+    const step = (say, path, by) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.key = `q_${k}_${by}`; b.setAttribute('aria-label', `${n} ${say}`); b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+      b.onclick = () => { const c = clamp(countOf(planNow(), k) + by, 0, 20); setCount(k, c); if(c) { show(c); fillRows(); } else fillNeed(); }; return b; };
+    const dn = step('하나 빼기', 'M15 5l-7 7 7 7', -1), up = step('하나 더하기', 'M9 5l7 7-7 7', 1);
+    show(countOf(plan, k)); d.append(t, dn, v, up); return d;
+  }));
+}
+function fillExtra(){
+  const p = planNow() || {extra: []};
+  $('extraPick').replaceChildren(...Object.entries(EXTRAS).map(([k, [n]]) => { const on = countOf(p, k) > 0, b = document.createElement('button'); b.type = 'button'; b.textContent = n; b.setAttribute('aria-pressed', on); b.onclick = () => { setCount(k, on ? 0 : 1); fillExtra(); fillNeed(); }; return b; }));
+}
+$('qtyAdd').onclick = () => { if(!planNow()) return; fillExtra(); $('dExtra').showModal(); };
+$('extraOff').onclick = () => $('dExtra').close();
 $('needNameTxt').onchange = () => { const p = planNow(); if(p?.kind !== 'other') return; const {name, ...o} = p, t = $('needNameTxt').value.trim(); setPlan(t ? {...o, name: t} : o); fillNeed(); };
 $('needNameTxt').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('needNameTxt').blur(); } };
 const optKey = (c, as) => (c || '') + (c && as ? '|' + as : '');
