@@ -242,7 +242,14 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 #dDim .sbody,#dNote .sbody{padding-bottom:16px}
 .val{display:flex;gap:8px;margin-bottom:10px}
 .val label{position:relative;flex:1}
-.val button{flex:0 0 52px;border-radius:var(--r);background:var(--soft);font-size:24px;font-weight:600;line-height:1}
+.adj{display:flex;gap:6px;margin-bottom:6px}
+.adj button{flex:1 1 0;min-height:48px;border-radius:var(--r);background:var(--soft);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;border:2px solid transparent}
+#adjM,#adjP{font-size:24px;line-height:1}
+#adjP{margin-right:8px}
+.adj [aria-pressed=true]{border-color:var(--ink)}
+.calc{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-height:40px;margin-bottom:8px;font-size:15px;font-weight:600}
+.calc input{width:22px;height:22px;margin:0;accent-color:var(--ink)}
+.calc small{font-size:13px;font-weight:400;color:var(--mute)}
 .val input{font-size:26px!important;font-weight:700;font-variant-numeric:tabular-nums;padding:6px 48px 6px 12px!important;min-height:56px!important}
 .val input::placeholder{font-size:17px;font-weight:400;color:var(--mute)}
 .val span{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--mute)}
@@ -267,7 +274,7 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 #dDim,#dNote{max-width:880px}
 #dDim .shead,#dNote .shead{padding-block:4px 0}
 #stepVal{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;align-items:start}
-#stepVal .val,#lz{margin:0}
+#stepVal .val,#stepVal .adj,#stepVal .calc,#lz{margin:0}
 #lz{grid-column:1/3}
 }
 </style>
@@ -391,9 +398,12 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
     <form id="stepVal">
       <div class="val">
         <label><input type="text" id="val" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="줄자로 잰 값, mm" maxlength="30" placeholder="줄자로 잰 값"><span>mm</span></label>
-        <button type="button" id="adjM" aria-label="마감재 빼기">-</button>
-        <button type="button" id="adjP" aria-label="마감재 더하기">+</button>
       </div>
+      <div class="adj" role="group" aria-label="마감재 더하기·빼기">
+        <button type="button" id="adjM" aria-label="빼기" aria-pressed="true">-</button><button type="button" id="adjP" aria-label="더하기" aria-pressed="false">+</button>
+        <button type="button" class="n" data-n="10">10</button><button type="button" class="n" data-n="15">15</button><button type="button" class="n" data-n="20">20</button>
+      </div>
+      <label class="calc"><input type="checkbox" id="calc">계산해서 넣기<small>끄면 1020-10처럼 적은 그대로 둡니다</small></label>
       <div id="lz" hidden>
         <button type="button" class="btn" id="lzBtn"></button>
         <button type="button" class="all" id="lzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
@@ -980,7 +990,7 @@ function edit(it, fresh){
   isNew = !!fresh; editing = {...it};
   pending = editing;
   if(it.type === 'note'){ $('noteTxt').value = it.text; $('nSave').textContent = fresh ? '적기' : '고치기'; showSheet($('dNote'), it); $('noteTxt').focus(); return; }
-  $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기';
+  $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기'; setSign('-');
   laserUi(); showSheet($('dDim'), it); focusVal();
 }
 /* 모양 창: 고른 것이 있으면 그것을 바꾸고, 없으면 앞으로 새로 그릴 것의 모양을 바꾼다 */
@@ -1022,14 +1032,35 @@ function shut(d){ d.close(); closed(); } // 창을 먼저 닫아야 닫은 뒤�
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open && (editing?.type === 'note') === (d === $('dNote'))) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
 $('dCancel').onclick = () => shut($('dDim')); $('nCancel').onclick = () => shut($('dNote'));
 
-function readVal(){ // 1020-12처럼 적으면 잰 값과 마감재로 나누고, 다른 모양으로 적으면 적은 글자 그대로 둔다
-  const raw = $('val').value.trim(), t = raw.replace(/[,\s]/g, '').replace(/mm/gi, '').replace(/[−–－]/g, '-').replace(/＋/g, '+'); if(!t) return {value: null, adj: ''};
-  const m = /^(\d{1,9})((?:[+-]\d{1,9})*)$/.exec(t); return m ? {value: Number(m[1]), adj: m[2]} : {value: raw, adj: ''};
+// 1020-12처럼 적으면 잰 값과 마감재로 나누고, 다른 모양으로 적으면 적은 글자 그대로 둔다. 끝에 남은 - 나 + 는 버린다
+const cleanVal = raw => raw.replace(/[,\s]/g, '').replace(/mm/gi, '').replace(/[−–－]/g, '-').replace(/＋/g, '+').replace(/[+-]+$/, '');
+const splitVal = t => { const m = /^(\d{1,9})((?:[+-]\d{1,9})*)$/.exec(t); return m && {value: Number(m[1]), adj: m[2]}; };
+const sumVal = r => r.value + (r.adj.match(/[+-]\d+/g) || []).reduce((a, x) => a + Number(x), 0);
+// 계산해서 넣기(사용자 결정 12-23): 켜면 1020-10을 1010으로 넣는다. 기본은 끔이라 원칙대로 적은 그대로 둔다
+let calcOn = false, adjSign = '-';
+function readVal(){
+  const raw = $('val').value.trim(), t = cleanVal(raw); if(!t) return {value: null, adj: ''};
+  const r = splitVal(t); if(!r) return {value: raw, adj: ''};
+  const same = editing?.value != null && raw === label(editing); // 예전에 식으로 적은 치수는 열어 보기만 하면 그대로 둔다
+  return calcOn && r.adj && !same ? {value: sumVal(r), adj: ''} : r;
 }
-function sign(c){ // 값 끝에 - 나 + 를 붙이고, 이어서 두께를 적게 한다
-  const v = $('val'), t = v.value.trim().replace(/[+-]$/, ''); v.value = t ? t + c : ''; v.focus(); v.setSelectionRange(v.value.length, v.value.length);
+function setSign(c){ adjSign = c; $('adjM').setAttribute('aria-pressed', c === '-'); $('adjP').setAttribute('aria-pressed', c === '+'); }
+function sign(c){ // 부호를 고르고 값 끝에 붙인다. 이어서 두께를 직접 적거나 10·15·20을 누른다
+  setSign(c); const v = $('val'), t = v.value.trim().replace(/[+-]+$/, ''); v.value = t ? t + c : '';
+  v.focus(); v.setSelectionRange(v.value.length, v.value.length); // 다른 두께는 이어서 숫자로 적는다(사용자 요청 12-23)
 }
-for(const [id, c] of [['adjM', '-'], ['adjP', '+']]){ $(id).onpointerdown = e => e.preventDefault(); $(id).onclick = () => sign(c); }
+function step(n){ // 고른 부호로 n을 더하거나 뺀다. 계산해서 넣기가 켜져 있으면 바로 셈한 값을 넣는다
+  const v = $('val'), t = cleanVal(v.value.trim()), r = splitVal(t); if(!r){ flash('먼저 잰 값을 적어 주세요'); return; }
+  v.value = calcOn ? String(sumVal(r) + (adjSign === '-' ? -n : n)) : t + adjSign + n;
+  if(document.activeElement === v) v.setSelectionRange(v.value.length, v.value.length);
+}
+for(const b of document.querySelectorAll('.adj button')) b.onpointerdown = e => e.preventDefault(); // 누를 때 자판이 내려가거나 올라오지 않게 한다
+$('adjM').onclick = () => sign('-'); $('adjP').onclick = () => sign('+');
+for(const b of document.querySelectorAll('.adj .n')) b.onclick = () => step(Number(b.dataset.n));
+$('calc').onchange = () => {
+  calcOn = $('calc').checked; write([['work', 'calc', calcOn]]);
+  const v = $('val'), r = splitVal(cleanVal(v.value.trim())); if(calcOn && r?.adj) v.value = String(sumVal(r));
+};
 function dimNow(){ // 치수 창에 적힌 대로 만든 치수
   const r = readVal();
   const it = {...editing, ...r, memo: $('memo').value.trim(), measuredAt: r.value == null ? null : (editing.value === r.value && editing.measuredAt) || new Date().toISOString()};
@@ -1743,7 +1774,7 @@ function fromOld({name, space, code, ...i}){
   return {...i, value: i.value == null ? null : Math.round(i.value), adj: typeof i.adj === 'number' ? (i.adj ? (i.adj > 0 ? '+' : '') + i.adj : '') : i.adj || '', memo: [name, i.memo].filter(Boolean).join(' · ')};
 }
 (async () => {
-  await openDb(); setSize(await get('work', 'size') ?? 1); { const t = await get('work', 'style'); if(t) style = {dim: {...style.dim, ...t.dim}, note: {...style.note, ...t.note}}; }
+  await openDb(); setSize(await get('work', 'size') ?? 1); calcOn = !!(await get('work', 'calc')); $('calc').checked = calcOn; { const t = await get('work', 'style'); if(t) style = {dim: {...style.dim, ...t.dim}, note: {...style.note, ...t.note}}; }
   const [b, d] = [await get('work', 'photo'), await get('work', 'data')];
   if(b && d){ // 현장 목록이 없던 버전에서 하던 작업을 현장 하나로 옮긴다
     const t = Date.now(), s = uid(), p = uid();
