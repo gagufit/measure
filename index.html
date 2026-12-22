@@ -136,6 +136,7 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #fit{position:absolute;right:12px;bottom:12px;background:rgba(12,12,12,.84);color:#fff;font-size:14px;font-weight:600;padding:0 14px;min-height:44px;border-radius:10px}
 .room{display:flex;gap:8px;flex:none;padding:8px 10px;border-bottom:1px solid var(--line)}
 .room input{flex:1;min-height:44px!important;padding:8px 12px}
+#bTurn{display:flex;align-items:center;gap:4px;padding-inline:10px 12px}
 .room button,#roomPick button,#needGo button,#need>button{flex:none;min-height:44px;padding:0 14px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;white-space:nowrap}
 #roomPick{display:flex;gap:8px;flex:none;overflow-x:auto;padding:0 10px 8px;border-bottom:1px solid var(--line);margin-top:-1px;scrollbar-width:none}
 #roomPick::-webkit-scrollbar{display:none}
@@ -227,12 +228,15 @@ dialog.sheet::backdrop{background:transparent}
 #dDim,#dNote{inset:max(8px, env(safe-area-inset-top)) 0 auto;margin:0 auto;width:calc(100% - 24px);max-width:480px;height:fit-content;max-height:calc(100dvh - 16px);border-radius:18px;box-shadow:0 0 0 1px var(--line),0 12px 40px rgba(0,0,0,.3)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;max-width:calc(100% - 32px);background:rgba(12,12,12,.9);color:#fff;font-size:15px;line-height:1.4;padding:10px 16px;border-radius:10px;pointer-events:none;text-align:center}
 dialog.ask{width:min(400px,calc(100% - 32px));border-radius:18px;padding:24px}
+/* 현장 이름 창은 자판이 바로 올라오므로 처음부터 위쪽에 둔다. 가운데에 두면 자판이 올라올 때 위로 밀려 움직인다 */
+#dSite{inset:max(24px, env(safe-area-inset-top)) 0 auto;margin:0 auto;height:fit-content}
 dialog.ask::backdrop{background:rgba(0,0,0,.5)}
 dialog.ask p{margin:8px 0 20px;color:var(--mute)}
 dialog.ask .two{display:grid;gap:8px}
 dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 .shead{display:flex;align-items:center;gap:4px;padding:10px 10px 6px 20px;flex:none}
 .shead h2{flex:1;font-size:17px;outline:0}
+#extraOff{flex:none;min-height:44px;padding:0 16px;border-radius:10px}
 .shead .txt{min-height:40px;padding:0 12px;color:var(--mute);font-weight:600}
 .sbody{overflow-y:auto;padding:6px 20px max(20px,env(safe-area-inset-bottom));overscroll-behavior:contain}
 #dDim .sbody,#dNote .sbody{padding-bottom:16px}
@@ -342,7 +346,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
-    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 주방 A벽)"><button id="bStyle">모양</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기">돌리기</button></div>
+    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 (예: 주방 A벽)"><button id="bStyle">모양</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4v5h-5"/><path d="M18.5 9A7 7 0 1 0 19 14"/></svg>사진 회전</button></div>
     <div id="roomPick" role="group" aria-label="이 현장에서 적은 방 이름" hidden></div>
     <div id="need"><button id="needAll"></button><div id="needGo" role="group" aria-label="남은 치수"></div></div>
     <div id="stage">
@@ -429,7 +433,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
 </dialog>
 
 <dialog class="sheet" id="dExtra" aria-labelledby="dExtraT">
-  <div class="shead"><h2 id="dExtraT" tabindex="-1" autofocus>현장에 있는 것 고르기</h2><button class="txt" id="extraOff">다 골랐어요</button></div>
+  <div class="shead"><h2 id="dExtraT" tabindex="-1" autofocus>현장에 있는 것 고르기</h2><button class="btn main" id="extraOff">다 골랐어요</button></div>
   <div class="sbody">
     <p class="note">현장에 있는 것을 누르세요. 개수는 고른 뒤 화살표로 바꿉니다.</p>
     <div class="pickset" id="extraPick" role="group" aria-label="현장에 있는 것"></div>
@@ -613,9 +617,14 @@ const PRACTICE = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1
 <rect x="300" y="210" width="1000" height="670" fill="#e6e2da"/>
 <path d="M300 210H1300V228H300Z" fill="#fff"/><path d="M300 862H1300V880H300Z" fill="#8d8375"/>
 <rect x="800" y="340" width="360" height="250" fill="#fff"/><rect x="818" y="358" width="154" height="214" fill="#bcd3df"/><rect x="988" y="358" width="154" height="214" fill="#c7dbe5"/>
-<circle cx="520" cy="300" r="42" fill="#b4afa5"/><circle cx="520" cy="300" r="31" fill="#55524c"/>
-<g fill="#8b8f94"><rect x="930" y="700" width="16" height="34"/><rect x="990" y="700" width="16" height="34"/></g><circle cx="938" cy="698" r="13" fill="#c0392b"/><circle cx="998" cy="698" r="13" fill="#2d6da8"/>
-<circle cx="968" cy="800" r="24" fill="#77736b"/><circle cx="968" cy="800" r="15" fill="#33312d"/>
+<path d="M0 0 300 210V228L0 32Z" fill="#fff"/><path d="M1600 0 1300 210V228L1600 32Z" fill="#fff"/>
+<path d="M300 862V880L0 1200V1168Z" fill="#8d8375"/><path d="M1300 862V880L1600 1200V1168Z" fill="#8d8375"/>
+<ellipse cx="150" cy="232" rx="27" ry="58" fill="#b4afa5"/><ellipse cx="153" cy="232" rx="19" ry="43" fill="#55524c"/>
+<g fill="#8b8f94"><rect x="930" y="700" width="16" height="200"/><rect x="990" y="700" width="16" height="200"/></g><circle cx="938" cy="698" r="13" fill="#c0392b"/><circle cx="998" cy="698" r="13" fill="#2d6da8"/>
+<circle cx="968" cy="800" r="20" fill="#77736b"/><circle cx="968" cy="800" r="12" fill="#33312d"/>
+<g fill="#9aa0a6"><rect x="1070" y="752" width="13" height="148"/><rect x="1100" y="752" width="13" height="148"/><rect x="1130" y="752" width="13" height="148"/><rect x="1160" y="752" width="13" height="148"/><rect x="1190" y="752" width="13" height="148"/></g>
+<rect x="1056" y="738" width="162" height="20" rx="5" fill="#c9a24a"/><rect x="1056" y="804" width="162" height="20" rx="5" fill="#c9a24a"/>
+<g fill="#2d6da8"><rect x="1069" y="724" width="15" height="14" rx="3"/><rect x="1099" y="724" width="15" height="14" rx="3"/><rect x="1129" y="724" width="15" height="14" rx="3"/><rect x="1159" y="724" width="15" height="14" rx="3"/><rect x="1189" y="724" width="15" height="14" rx="3"/></g>
 <rect x="400" y="560" width="70" height="46" rx="5" fill="#fff" stroke="#b9b4a9" stroke-width="3"/><circle cx="421" cy="583" r="9" fill="#8a867d"/><circle cx="449" cy="583" r="9" fill="#8a867d"/>
 <path d="M590 690v60h26" fill="none" stroke="#d3a727" stroke-width="13"/><rect x="576" y="672" width="28" height="24" fill="#7c7f83"/>
 </svg>`;
@@ -854,7 +863,23 @@ function findAt(p){ // 누른 자리에 있는 것: 이름표와 메모 먼저, 
 function nearBy(it, p){ // 골라 둔 선은 조금 빗나가게 눌러도 받아 준다
   if(it.type !== 'dim') return false; const R = rect(); return distLine(p, at(R, it.ax, it.ay), at(R, it.bx, it.by)) < 26;
 }
-function cancelAct(){ if(act?.before) Object.assign(act.it, act.before); if(act?.kind === 'new') pending = null; act = null; loupe = null; }
+// 선을 긋거나 끝을 끄는 중에 손가락을 잠시 멈추면 수평이나 수직에 맞춘다(사용자 요청 12-23). 많이 기운 선은 그대로 둔다
+const HOLD = 700, SNAP = 20;
+function holdSnap(a){
+  clearTimeout(a.tm);
+  a.tm = setTimeout(() => {
+    if(act !== a || (a.kind === 'end' && !a.moved)) return;
+    const it = a.kind === 'new' ? pending : a.it, k = a.kind === 'new' ? 'b' : a.k, o = k === 'a' ? 'b' : 'a'; if(!it) return;
+    const R = rect(), dx = (it[k + 'x'] - it[o + 'x']) * R.w, dy = (it[k + 'y'] - it[o + 'y']) * R.h, deg = Math.atan2(Math.abs(dy), Math.abs(dx)) * 180 / Math.PI;
+    if(Math.hypot(dx, dy) < 16) return;
+    let say;
+    if(deg <= SNAP){ if(!dy) return; it[k + 'y'] = it[o + 'y']; say = '수평'; }
+    else if(deg >= 90 - SNAP){ if(!dx) return; it[k + 'x'] = it[o + 'x']; say = '수직'; }
+    else return;
+    a.snapAt = a.still; navigator.vibrate?.(15); flash(`${say}으로 맞췄습니다`); paint();
+  }, HOLD);
+}
+function cancelAct(){ clearTimeout(act?.tm); if(act?.before) Object.assign(act.it, act.before); if(act?.kind === 'new') pending = null; act = null; loupe = null; }
 
 cv.addEventListener('pointerdown', e => {
   if(e.pointerType === 'mouse' && e.button) return;
@@ -893,6 +918,10 @@ cv.addEventListener('pointermove', e => {
     else if(mode === 'dim'){ if(sel) pick(null); const q = toImg(act.p); pending = {id: uid(), type:'dim', ax:q[0], ay:q[1], bx:q[0], by:q[1], t:.5, value:null, adj:'', memo:'', style:{...style.dim}, fresh:true}; act = {kind:'new', p: act.p}; hint(''); }
     else { act = {kind:'none'}; return; }
   }
+  if(act.kind === 'new' || act.kind === 'end'){
+    if(act.snapAt){ if(Math.hypot(p[0] - act.snapAt[0], p[1] - act.snapAt[1]) < 10) return; act.snapAt = null; } // 맞춘 뒤 손가락이 조금 떨리는 것은 무시한다
+    if(!act.still || Math.hypot(p[0] - act.still[0], p[1] - act.still[1]) > 4){ act.still = p; holdSnap(act); }
+  }
   const q = toImg(p);
   if(act.kind === 'new'){ pending.bx = q[0]; pending.by = q[1]; loupe = p; }
   else if(act.kind === 'end'){ if(act.moved || Math.hypot(p[0] - act.p[0], p[1] - act.p[1]) > 3){ act.moved = true; act.it[act.k + 'x'] = q[0]; act.it[act.k + 'y'] = q[1]; loupe = p; } }
@@ -910,6 +939,7 @@ function up(e){
   if(e.type === 'pointercancel'){ cancelAct(); baseHint(); paint(); return; }
   const a = act; loupe = null;
   if(!a) return;
+  clearTimeout(a.tm);
   if(a.kind === 'pinch'){ if(ptr.size === 0) act = null; return; }
   act = null;
   if(a.kind === 'new'){
@@ -1046,7 +1076,7 @@ if(window.visualViewport || vk){
     const gap = Math.max(kb, vv ? innerHeight - vv.height - vv.offsetTop : 0), room = innerHeight - top - gap; // room: 자판 위에 보이는 높이
     for(const d of document.querySelectorAll('dialog.sheet, dialog.ask')){
       d.style.maxHeight = gap > 80 ? (room - 24) + 'px' : '';
-      if(d === $('dDim') || d === $('dNote')) d.style.top = top > 0 ? (top + 8) + 'px' : ''; // 맨 위 창은 보이는 화면의 맨 위에 둔다
+      if(d === $('dDim') || d === $('dNote') || d === $('dSite')) d.style.top = top > 0 ? (top + 8) + 'px' : ''; // 맨 위 창은 보이는 화면의 맨 위에 둔다
       else if(d.classList.contains('ask')){ d.style.top = top + 'px'; d.style.bottom = gap + 'px'; } // 가운데 창은 자판 위 남은 자리의 가운데에 둔다
       else d.style.bottom = gap + 'px';
     }
