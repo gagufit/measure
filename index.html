@@ -1010,10 +1010,11 @@ $('stepVal').onsubmit = e => { e.preventDefault(); commit(dimNow()); shut($('dDi
 $('dDim').addEventListener('click', e => {
   const d = $('dDim'); if(e.target !== d || editing?.type !== 'dim') return;
   const b = d.getBoundingClientRect(); if(e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) return; // 창 안
-  const c = cv.getBoundingClientRect(), hit = findAt([e.clientX - c.left, e.clientY - c.top]);
-  if(hit?.it.type !== 'dim' || hit.it.id === editing.id) return;
+  const c = cv.getBoundingClientRect(), inCv = e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom, hit = inCv ? findAt([e.clientX - c.left, e.clientY - c.top]) : null;
+  if(hit?.it.id === editing.id) return; // 지금 고치는 치수를 누르면 그대로 둔다
   const next = dimNow(), same = k => JSON.stringify(next[k] ?? null) === JSON.stringify(editing[k] ?? null);
   if(!['value', 'adj', 'memo', 'need', 'as'].every(same)) commit(next);
+  if(hit?.it.type !== 'dim'){ shut(d); return; } // 치수가 없는 배경을 누르면 저장하고 창을 닫는다(사용자 결정 12-22)
   const it = items.find(i => i.id === hit.it.id); if(!it) return;
   isNew = false; editing = {...it}; pending = editing; laser.last = null; lifted = {d, it};
   $('val').value = it.value == null ? '' : label(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기';
