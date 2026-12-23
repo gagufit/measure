@@ -1685,9 +1685,10 @@ async function download(blob, name){
   return true;
 }
 const unit = (w, h) => Math.max(w / 375, h / 600) * SIZES[size][1];
-function picOf(S, max = Infinity){ // 휴대폰에서 보던 글자 크기 비율 그대로 사진에 그린다. max: 긴 쪽 길이
+const PIC_K = .7; // 보내거나 저장하는 사진의 치수 크기. 휴대폰 화면 비율 그대로면 컴퓨터에서 너무 커서 줄인다(12-24)
+function picOf(S, max = Infinity, k = PIC_K){ // max: 긴 쪽 길이. k: 휴대폰에서 보던 글자 크기의 몇 배로 그릴지
   const c = document.createElement('canvas'), z = Math.min(1, max / Math.max(S.img.naturalWidth, S.img.naturalHeight)), w = c.width = Math.round(S.img.naturalWidth * z), h = c.height = Math.round(S.img.naturalHeight * z);
-  drawAll(c.getContext('2d'), {x:0, y:0, w, h}, unit(w, h), false, S); return c;
+  drawAll(c.getContext('2d'), {x:0, y:0, w, h}, unit(w, h) * k, false, S); return c;
 }
 const makeJpg = (S = now()) => toBlob(picOf(S), 'image/jpeg', .9);
 function makeCsv(){
@@ -1820,7 +1821,7 @@ async function openSite(s, n){
   const y = scrolled.id === s.id ? scrolled.y : 0; show('site'); $('siteScroll').scrollTop = y;
   for(const [k, x] of shots.entries()) if(!x.thumb){ // 새로 넣었거나 고친 사진만 작은 사진을 다시 만든다
     const i = await photoOf(x.id); if(n !== turnNo) return; if(!i) continue;
-    const c = picOf({img: i, items: x.items, room: x.room, plan: planIn(shots, x)}, 480);
+    const c = picOf({img: i, items: x.items, room: x.room, plan: planIn(shots, x)}, 480, 1);
     const thumb = await toBlob(c, 'image/jpeg', .85), now = await get('shots', x.id); if(n !== turnNo) return;
     setPic(pics[k], thumb); if(now?.at === x.at) write([['shots', x.id, {...now, thumb}]]);
   }
@@ -1981,7 +1982,7 @@ sortable($('siteRows'), $('siteRows').parentElement, {can: () => !homePick && si
 /* ── 공유. 크롬은 한 번에 10장, 50MB까지만 다른 앱으로 넘겨준다. 그보다 많으면 10장씩 나눠 보내거나, 기기에 저장한 뒤 카카오톡에서 고른다 ── */
 const SHARE_N = 10, SHARE_MB = 45;
 const SEND_PX = 1920; // 보내는 사진의 긴 쪽 길이. 저장하는 사진(2400)보다 작게 해서 만들기와 보내기를 빠르게 한다(12-23)
-const jpgSig = (x, list) => JSON.stringify([x.at, planIn(list, x) || null, size, SEND_PX, 'n']);
+const jpgSig = (x, list) => JSON.stringify([x.at, planIn(list, x) || null, size, SEND_PX, PIC_K, 'n']);
 const making = new Map(); // 만들고 있는 사진. 미리 만들기와 공유가 같은 사진을 두 번 만들지 않게 한다
 function shareJpg(x, list){ // 공유할 사진. 사진을 고치기 전까지는 만들어 둔 것을 다시 쓴다
   const sig = jpgSig(x, list), key = x.id + sig; if(making.has(key)) return making.get(key);
