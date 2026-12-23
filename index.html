@@ -137,7 +137,12 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .scroll>.talk{margin-top:24px}
 .del{display:block;min-height:48px;margin-top:40px;color:var(--warn);font-size:14px;text-align:left}
 .scroll>.del{margin-inline:auto}
-#shareBtns{display:grid;gap:8px;margin-bottom:8px}
+#shareBtns{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin-bottom:8px}
+#shareBtns .duo{min-height:60px}
+.duo span{min-width:0}
+.duo b,.duo small{display:block;line-height:1.35}
+.duo b{font-weight:600;overflow-wrap:anywhere}
+.duo small{white-space:nowrap;font-size:14px;font-variant-numeric:tabular-nums}
 
 /* 작업 화면 */
 #work{height:100%;height:100dvh;display:flex;flex-direction:column}
@@ -569,8 +574,8 @@ const formula = i => i.value == null ? '' : i.value + (i.adj || '');
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-function change(fn){
-  undo.push(JSON.stringify(items)); redo = []; if(undo.length > 50) undo.shift();
+function change(fn, st){ // st: 앞으로 그릴 모양도 함께 바꿨으면 {type, from, to}. 되돌릴 때 같이 돌아간다
+  undo.push(st ? {s: JSON.stringify(items), st} : JSON.stringify(items)); redo = []; if(undo.length > 50) undo.shift();
   fn(); $('saved').textContent = '';
   refresh(); keep();
 }
@@ -677,7 +682,7 @@ async function turn(){ // 사진과 적은 것을 함께 오른쪽으로 90도 �
     const b = await toBlob(c, 'image/jpeg', .95), i = await loadBlob(b);
     if(img !== old) return;
     const list = a => a.map(o => o.type === 'dim' ? {...o, ax: 1 - o.ay, ay: o.ax, bx: 1 - o.by, by: o.bx} : {...o, x: 1 - o.y, y: o.x});
-    cancelAct(); img = i; last = {id: shot.id, img}; items = list(items); [undo, redo] = [undo, redo].map(l => l.map(u => JSON.stringify(list(JSON.parse(u)))));
+    cancelAct(); img = i; last = {id: shot.id, img}; items = list(items); [undo, redo] = [undo, redo].map(l => l.map(u => u.st ? {...u, s: JSON.stringify(list(JSON.parse(u.s)))} : JSON.stringify(list(JSON.parse(u)))));
     view = {s:1, x:0, y:0}; $('fit').hidden = true; $('saved').textContent = ''; keepNow([['photos', shot.id, b]]); pick(null);
   }catch(e){ flash('사진을 돌리지 못했습니다. 다시 눌러 주세요'); }
   finally{ turning = false; }
@@ -909,7 +914,10 @@ function pick(id){ sel = id; if(laser.into !== id) laser.into = null; $('sEdit')
 $('sOff').onclick = () => pick(null);
 $('sDel').onclick = () => { const id = sel; sel = null; change(() => { items = items.filter(i => i.id !== id); }); pick(null); flash('지웠습니다. 되돌리기를 누르면 다시 나옵니다'); };
 $('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it); };
-function stepTo(from, to){ if(!from.length) return; to.push(JSON.stringify(items)); items = JSON.parse(from.pop()); sel = null; $('saved').textContent = ''; pick(null); refresh(); keep(); }
+function stepTo(from, to){
+  if(!from.length) return; const u = from.pop(), st = u.st, now = JSON.stringify(items), was = items; to.push(st ? {s: now, st: {type: st.type, from: st.to, to: st.from}} : now); items = JSON.parse(st ? u.s : u); sel = null;
+  if(st){ style = {...style, [st.type]: st.from}; write([['work', 'style', style]]); }
+  reseen(was); $('saved').textContent = ''; pick(null); refresh(); keep(); }
 $('bUndo').onclick = () => stepTo(undo, redo); $('bRedo').onclick = () => stepTo(redo, undo); // 되돌린 것을 다시 앞으로 돌린다(사용자 요청 12-23). 새로 고치면 앞으로 갈 것은 없어진다
 $('bTurn').onclick = turn;
 
@@ -1023,7 +1031,7 @@ function up(e){
   if(a.kind === 'new'){
     const R = rect(), s = Math.hypot((pending.bx - pending.ax) * R.w, (pending.by - pending.ay) * R.h);
     if(s < 16){ pending = null; flash('선이 너무 짧습니다. 조금 더 길게 끌어 주세요'); } else { // 선만 놓고 골라 둔다. 한 번 더 누르면 값을 적는다
-      const {fresh, ...line} = pending, g = guessNeed(line), it = {...named(line, g.c), ...(g.c && !g.sure ? {needAuto: 1} : {})}; pending = null; change(() => { if(g.swap) items = items.map(i => i.id === g.swap[0] ? {...named(i, g.swap[1]), needAuto: 1} : i); items.push(it); }); pick(it.id); edit(it);
+      const {fresh, ...line} = pending, g = guessNeed(line), it = {...named(line, g.c), ...(g.c && !g.sure ? {needAuto: 1} : {})}; pending = null; change(() => { if(g.swap) items = items.map(i => i.id === g.swap[0] ? {...named(i, g.swap[1]), needAuto: 1} : i); items.push(it); }); if(g.swap) swapped = {id: g.swap[0], was: needName(g.swap[2]), to: g.swap[1]}; pick(it.id); edit(it);
     }
   }else if(a.kind === 'end' && !a.moved) edit(a.it);
   else if(a.undo && a.kind !== 'wait'){
@@ -1047,7 +1055,7 @@ for(const t of ['touchstart', 'touchend']) cv.addEventListener(t, e => { if(e.ca
 document.addEventListener('click', e => { if(performance.now() - tapAt < 450 && e.target.closest?.('dialog')){ e.preventDefault(); e.stopPropagation(); } }, true);
 
 /* ── 입력 창 ── */
-let editing = null, isNew = false;
+let editing = null, isNew = false, swapped = null; // swapped: 새 선을 그어서 이름이 반대쪽으로 바뀐 앞 치수
 let lifted = null; // 입력 창이 떠 있는 동안 보여 줄 것
 /* 창 자리(사용자 요청 12-23): 태블릿에서는 가운데, 휴대폰에서는 맨 위가 기본. 제목 줄을 끌어 옮기면 그 자리를 기억한다.
    자판 높이를 기억해 두었다가 처음부터 가려지지 않는 자리에 놓아서, 자판이 오르내려도 창은 움직이지 않는다 */
@@ -1095,7 +1103,7 @@ function openStyle(one){
   const it = one && items.find(i => i.id === sel), type = kindNow(), what = type === 'note' ? '메모' : '치수'; styling = {type, id: it?.id};
   $('dStyleT').textContent = (it ? '개별 ' : '전체 ') + styleName(type);
   $('styleTip').textContent = it ? `고른 ${what} 하나만 바뀝니다.` : `이 사진의 ${what} 모두와 앞으로 적을 ${what}에 적용됩니다.`;
-  $('styleAll').textContent = `이 모양을 이 사진의 ${what}에 모두 적용`; $('styleAll').parentElement.hidden = !it;
+  $('styleAll').textContent = type === 'note' ? '이 사진의 메모 모두와 앞으로 적을 메모에 적용' : '이 사진의 치수 모두와 앞으로 그릴 선에 적용'; $('styleAll').parentElement.hidden = !it;
   fillStyle(); it ? showSheet($('dStyle'), it) : $('dStyle').showModal(); baseHint(); paint();
 }
 function fillStyle(){
@@ -1107,8 +1115,8 @@ function fillStyle(){
     d.append(b, w); return d;
   };
   const set = k => v => {
-    if(!id){ style[type] = {...now, [k]: v}; write([['work', 'style', style]]); } // 다음에 그릴 때도 이 모양을 쓴다
-    if(id || items.some(i => i.type === type)) change(() => { items = items.map(i => (id ? i.id === id : i.type === type) ? {...i, style: {...look(i), [k]: v}} : i); }); // 전체로 색을 바꿔도 따로 정한 굵기나 선 끝은 그대로 둔다
+    let st; if(!id){ st = {type, from: style[type], to: {...now, [k]: v}}; style[type] = st.to; write([['work', 'style', style]]); } // 다음에 그릴 때도 이 모양을 쓴다
+    change(() => { items = items.map(i => (id ? i.id === id : i.type === type) ? {...i, style: {...look(i), [k]: v}} : i); }, st); // 전체로 색을 바꿔도 따로 정한 굵기나 선 끝은 그대로 둔다
   };
   const rows = [row('색', Object.entries(COLORS).map(([k, [n, c]]) => [k, n, `<i style="background:${c}"></i>`]), now.color, set('color'))];
   if(type === 'note') rows.push(row('바탕', [[1, '상자'], [0, '글만']], now.box, set('box')));
@@ -1117,13 +1125,15 @@ function fillStyle(){
   $('opts').replaceChildren(...rows);
 }
 $('bStyle').onclick = () => openStyle(false); $('sStyle').onclick = () => openStyle(true);
-$('styleAll').onclick = () => { const {type, id} = styling, st = look(items.find(i => i.id === id)); style[type] = {...st}; write([['work', 'style', style]]); change(() => { items = items.map(i => i.type === type ? {...i, style: {...st}} : i); }); $('dStyle').close(); };
+$('styleAll').onclick = () => { const {type, id} = styling, st = look(items.find(i => i.id === id)), from = style[type]; style[type] = {...st}; write([['work', 'style', style]]); change(() => { items = items.map(i => i.type === type ? {...i, style: {...st}} : i); }, {type, from, to: style[type]}); $('dStyle').close(); };
 $('styleOff').onclick = () => $('dStyle').close();
 $('dStyle').addEventListener('close', () => { styling = null; lift = 0; baseHint(); paint(); });
 // 창이 뜨면 바로 자판이 올라오게 값 칸을 고른다
 function focusVal(){ const v = $('val'); v.focus(); v.setSelectionRange(v.value.length, v.value.length); }
 function closed(){ // 다 적은 치수선은 골라 둔 채로 두어 끝을 옮기거나 지울 수 있게 한다
   $('work').classList.remove('sheetOn'); cv.style.height = ''; sizeStage(); if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = null; lift = 0; pick(id); refresh();
+  const w = swapped, m = w && items.find(i => i.id === w.id); swapped = null; // 값을 적고 창을 닫은 뒤, 자리에 따라 이름이 바뀐 앞 치수를 알려 준다(12-24)
+  if(m?.need === w?.to && m){ hint(`앞에 ${m.value == null ? '그은 선' : `적은 ${label(m)}`}의 이름이 바뀌었습니다: '${w.was}' → '${nameOf(m)}'`); hintT = setTimeout(baseHint, 7000); }
 }
 function shut(d){ d.close(); closed(); } // 창을 먼저 닫아야 닫은 뒤의 안내가 나온다
 for(const d of [$('dDim'), $('dNote')]) d.addEventListener('close', () => { if(!d.open && (editing?.type === 'note') === (d === $('dNote'))) closed(); }); // 뒤로 가기나 Esc로 닫힌 경우
@@ -1188,7 +1198,8 @@ function passOn(e){ // 사진 밖의 단추나 칸(위쪽 막대, 방 이름 칸
 // 다른 창도 배경을 누르면 저장하고 닫는다(사용자 요청 12-23). 고른 것이 바로 저장되는 창은 닫기만 하고, 지울지 묻는 창은 지우지 않고 닫는다
 const SHUT = {
   dNote: e => { const t = $('noteTxt').value.trim(); if(t && (isNew || t !== items.find(i => i.id === editing?.id)?.text)) commit({...editing, text: t}); shut($('dNote')); passOn(e); },
-  dSite: () => { $('siteTxt').value.trim() ? $('siteForm').requestSubmit() : $('dSite').close(); }
+  dSite: () => { $('siteTxt').value.trim() ? $('siteForm').requestSubmit() : $('dSite').close(); },
+  dShare: () => { const no = () => $('dShare').close(); !kept && $('shareBtns').querySelector('[data-send="1"],[data-send="0"]') ? askDel('남은 사진이 있어요. 닫을까요?', '아직 보내지 않은 사진이 있습니다.', '닫기', no) : no(); } // 아직 안 보낸 묶음이 있을 때만 묻는다(사용자 결정 12-24)
 };
 for(const d of document.querySelectorAll('dialog')) if(d.id !== 'dDim') d.addEventListener('click', e => { if(backAt !== d || !outOf(d, e) || kbOnly()) return; SHUT[d.id] ? SHUT[d.id](e) : d.close(); });
 $('dDim').addEventListener('click', e => {
@@ -1247,7 +1258,7 @@ if(window.visualViewport || vk){
 const LZ_SERVICE = '02a6c0d0-0451-4000-b000-fb3210111989', LZ_CHANNEL = '02a6c0d1-0451-4000-b000-fb3210111989';
 const LZ_PUSH = Uint8Array.of(0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A); // 버튼을 누를 때마다 값을 보내 달라는 명령
 const LZ_KEEP = 30; // 남겨 두는 최근 값의 수
-const laser = {on: false, busy: false, dev: null, log: [], buf: [], reply: null, into: null, turn: 0}; // log: 최근에 잰 값(앞이 가장 새 값), turn: 저절로 다시 연결하기를 멈출 때 올린다, into: 방금 줄자 값을 바로 넣은 치수
+const laser = {on: false, busy: false, dev: null, log: [], buf: [], reply: null, into: null, turn: 0, other: false}; // log: 최근에 잰 값(앞이 가장 새 값), turn: 저절로 다시 연결하기를 멈출 때 올린다, into: 방금 줄자 값을 바로 넣은 치수, other: 다시 연결하지 못한 뒤라 다음에 누르면 목록을 연다
 // 아이폰이나 클로드 링크처럼 블루투스를 쓸 수 없는 곳에서는 줄자 칸을 아예 보여 주지 않는다
 const laserOk = !!navigator.bluetooth && !(document.featurePolicy?.features().includes('bluetooth') && !document.featurePolicy.allowsFeature('bluetooth'));
 
@@ -1335,11 +1346,11 @@ async function laserLink(dev, live = () => true){ // 고른 줄자와 연결하�
   }
   laser.reply = null; if(!dev.gatt.connected || !live()) throw new Error('끊김');
   dev.removeEventListener('gattserverdisconnected', laserDrop); dev.addEventListener('gattserverdisconnected', laserDrop);
-  laser.dev = dev; laser.on = true; return ok;
+  laser.dev = dev; laser.on = true; laser.other = false; return ok;
 }
 async function laserConnect(all){
   if(laser.busy || laser.on) return;
-  laser.turn++; laser.busy = true; const again = !!laser.dev && !all; let dev = again ? laser.dev : null;
+  laser.turn++; laser.busy = true; const again = !!laser.dev && !all && !laser.other; let dev = again ? laser.dev : null;
   laserUi(again ? '' : '목록에서 줄자를 고르세요.');
   try{
     dev ??= await navigator.bluetooth.requestDevice(all ? {acceptAllDevices: true, optionalServices: [LZ_SERVICE]}
@@ -1349,13 +1360,13 @@ async function laserConnect(all){
     laser.busy = false; if(!editing) document.activeElement?.blur();
     laserUi(ok ? undefined : LZ_MUTE, !ok); if(!editing) flash('줄자가 연결됐습니다');
   }catch(e){
-    laser.busy = false; laser.dev = null;
+    laser.busy = false; laser.other = again; // 전에 연결한 줄자는 잊지 않고 계속 찾는다(12-24)
     if(dev?.gatt.connected) dev.gatt.disconnect();
     if(!dev) $('lzAll').hidden = $('hzAll').hidden = false;
     const why = !dev && e.name === 'NotFoundError' ? '고른 줄자가 없습니다. 줄자의 블루투스를 켜고 다시 누르세요.'
       : dev && e.name === 'NotFoundError' ? '고른 기기에서 줄자 기능을 찾지 못했습니다. 다른 기기를 골랐는지 확인하세요.'
-      : '연결하지 못했습니다. 줄자를 껐다가 켜고, 보쉬 앱을 끈 뒤 다시 누르세요.';
-    laserUi(why, true); if(!editing) flash(why);
+      : again ? '줄자를 찾지 못했습니다. 줄자를 켜면 저절로 연결합니다. 다른 줄자를 쓰려면 다시 누르세요.' : '연결하지 못했습니다. 줄자를 껐다가 켜고, 보쉬 앱을 끈 뒤 다시 누르세요.';
+    laserUi(why, true); if(!editing) flash(why); laserAuto();
   }finally{ laser.reply = null; }
 }
 $('lzBtn').onclick = $('wzBtn').onclick = () => laserConnect(false);
@@ -1448,7 +1459,8 @@ function setPlan(plan){ // 같은 방의 다른 사진에도 함께 적어 둔�
 }
 function joinRoom(){ // 방 이름을 다 적으면 그 방에서 정해 둔 것을 따른다
   const p = sameRoom(sibs, room).find(x => x.plan)?.plan, me = shot?.plan; if(!p && !me) return;
-  setPlan(p ? {kind: p.kind, ...(p.name ? {name: p.name} : {}), ...(p.island ? {island: 1} : {}), extra: Object.keys(EXTRAS).flatMap(k => Array(Math.max(countOf(p, k), countOf(me, k))).fill(k))} : me);
+  const mine = (q, k) => countOf(q, k) && !q.auto?.includes(k), auto = [...new Set([...(p?.auto || []), ...(me?.auto || [])])].filter(k => !mine(p, k) && !mine(me, k));
+  setPlan(p ? {...(auto.length ? {auto} : {}), kind: p.kind, ...(p.name ? {name: p.name} : {}), ...(p.island ? {island: 1} : {}), extra: Object.keys(EXTRAS).flatMap(k => Array(Math.max(countOf(p, k), countOf(me, k))).fill(k))} : me);
 }
 // 아직 선도 긋지 않은 치수만 다음 차례로 본다
 const needOpen = () => { const its = roomItems(), w = wallOf(room), isl = /아일랜드$/.test(room.trim()); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c) && !(w && c.startsWith('wall_w_') && c !== 'wall_w_' + w) && !(isl && /^(?:wall_|ceiling_)/.test(c))); }; // 'A벽' 사진에서는 다른 벽의 폭을, 아일랜드 사진에서는 벽과 천장을 권하지 않는다
@@ -1466,7 +1478,7 @@ function pairSide(it, c, open){
   if(!free(other)) return {};
   if(!mate) return Math.abs(p - .5) < .1 ? {c: other} : {};                                    // 다른 사진에서 이미 쟀다
   const d = (p - at(mate)) * (k === first ? 1 : -1);
-  return d > near ? {c: other} : d < -near && mate.needAuto ? {c: me, swap: [mate.id, other]} : {}; // 새 선이 더 바깥쪽이면 먼저 그은 선을 반대쪽으로 고친다
+  return d > near ? {c: other} : d < -near && mate.needAuto ? {c: me, swap: [mate.id, other, me]} : {}; // 새 선이 더 바깥쪽이면 먼저 그은 선을 반대쪽으로 고친다
 }
 function guessNeed(it){ // 새로 그은 선이 어느 치수인지 정한다. 눌러 둔 것이 먼저이고, 없으면 선의 방향으로 고른다
   if(want){ const c = want; want = null; return {c, sure: 1}; }
@@ -1570,7 +1582,7 @@ $('needAll').onclick = () => { pick(null); fitAt = null; doneOpen = false; fillN
 $('needOff').onclick = () => $('dNeed').close();
 // 현장에 있는 것: 고른 것만 개수 칸으로 보여 준다. 더 고를 때는 [+ 항목 더하기]로 목록 창을 연다(사용자 결정 12-22, 스크롤이 너무 길어서)
 // 개수를 바꿀 때 목록에 없는 예전 항목(예: 옛 냉장고 자리)은 함께 정리한다. 잰 치수는 사진 쪽에 따로 남아 있어 사라지지 않는다
-const setCount = (k, c) => { const p = planNow(); if(!p) return; fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k && EXTRAS[x]), ...Array(clamp(c, 0, 20)).fill(k)]}); };
+const setCount = (k, c) => { const p = planNow(); if(!p) return; fitAt = null; const {auto, ...o} = p, a = (auto || []).filter(x => x !== k && EXTRAS[x]); setPlan({...o, ...(a.length ? {auto: a} : {}), extra: [...(p.extra || []).filter(x => x !== k && EXTRAS[x]), ...Array(clamp(c, 0, 20)).fill(k)]}); };
 function fillQty(plan){
   const ks = Object.keys(EXTRAS).filter(k => countOf(plan, k) > 0);
   $('qtyS').textContent = ks.length ? '−와 +로 개수를 바꾸세요' : '아직 고른 것이 없습니다';
@@ -1597,7 +1609,13 @@ $('needNameTxt').onchange = () => { const p = planNow(); if(p?.kind !== 'other')
 $('needNameTxt').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('needNameTxt').blur(); } };
 const FIX = ['water', 'drain', 'manifold', 'vent', 'gas', 'outlet', 'panel', ...Object.keys(EXTRAS).filter(k => !['water', 'drain', 'manifold', 'vent', 'gas', 'outlet', 'panel'].includes(k))]; // 항목을 고를 때 자주 쓰는 설비부터 보인다
 function withSeen(plan, its = roomItems()){ // 이미 항목을 골라 잰 설비를 '현장에 있는 것'에 넣는다
-  const ks = new Set(its.map(i => GROUP.get(splitCode(i.need)[0])).filter(k => k && !countOf(plan, k))); return ks.size ? {...plan, extra: [...(plan.extra || []), ...ks]} : plan;
+  const ks = new Set(its.map(i => GROUP.get(splitCode(i.need)[0])).filter(k => k && !countOf(plan, k))); return ks.size ? {...plan, extra: [...(plan.extra || []), ...ks], auto: [...new Set([...(plan.auto || []), ...ks])]} : plan; // auto: 사람이 넣지 않고 저절로 들어간 항목
+}
+function reseen(was){ // 되돌리기와 다시 하기: 저절로 들어간 항목은 그 치수와 함께 빠지고 함께 돌아온다. 사람이 넣거나 개수를 바꾼 것, 같은 방의 다른 치수가 쓰는 것은 그대로 둔다(12-24)
+  const p = planNow(); if(!p) return; const kinds = l => new Set(l.map(i => GROUP.get(splitCode(i.need)[0])).filter(Boolean)), old = kinds(was), now = kinds(items), used = kinds(roomItems());
+  const out = (p.auto || []).filter(k => old.has(k) && !used.has(k)), {auto, ...o} = p, left = (auto || []).filter(k => !out.includes(k)); let q = out.length ? {...o, extra: p.extra.filter(k => !out.includes(k)), ...(left.length ? {auto: left} : {})} : p;
+  if(KINDS[p.kind]) q = withSeen(q, items.filter(i => { const k = GROUP.get(splitCode(i.need)[0]); return now.has(k) && !old.has(k); }));
+  if(q !== p) setPlan(q);
 }
 function saveDim(it){ commit(it); const p = planNow(); if(!KINDS[p?.kind] || !it.need) return; const q = withSeen(p, [it]); if(q !== p) setPlan(q); }
 const optKey = (c, as) => (c || '') + (c && as ? '|' + as : '');
@@ -1718,7 +1736,7 @@ async function route(){
   const st = s && (site?.id === s ? site : await get('sites', s)), sh = st && p && (saving.get(p)?.rec || await get('shots', p));
   const i = sh && sh.site === s ? await photoOf(p) : null;
   if(n !== turnNo) return;
-  cancelAct(); undo = []; redo = []; sel = pending = want = null; sibs = [];
+  cancelAct(); undo = []; redo = []; sel = pending = want = swapped = null; sibs = [];
   if(i){ site = st; shot = renew(sh); img = i; last = {id: p, img}; items = shot.items; room = $('room').value = sh.room; $('saved').textContent = ''; $('roomPick').hidden = true; openWork(); return loadSibs(n); }
   img = shot = null; items = []; room = ''; await allSaved(); if(n !== turnNo) return;
   if(st) await openSite(st, n); else await openHome(n);
@@ -1969,11 +1987,12 @@ function dragMove(){ // 손가락 밑에 있는 자리로 옮기고, 끄는 것�
   const {g, li, cx, cy} = drag, kids = [...g.children], line = g.id === 'siteRows'; // 현장 목록은 한 줄이라 위아래로만 움직인다
   const over = kids.find(x => { if(x === li) return false; const r = x.getBoundingClientRect(); return (line || (cx >= r.left && cx <= r.right)) && cy >= r.top && cy <= r.bottom; });
   if(over) kids.indexOf(over) < kids.indexOf(li) ? over.before(li) : over.after(li);
-  const r = g.getBoundingClientRect(); li.style.transform = `translate(${line ? 0 : cx - r.left - drag.gx - li.offsetLeft}px,${cy - r.top - drag.gy - li.offsetTop}px)`;
+  const r = g.getBoundingClientRect(); const to = (v, max) => clamp(v, 0, Math.max(0, max)); // 목록 밖으로 나가면 목록이 늘어나 빈 화면으로 계속 굴러간다(12-24)
+  li.style.transform = `translate(${line ? 0 : to(cx - r.left - drag.gx, r.width - li.offsetWidth) - li.offsetLeft}px,${to(cy - r.top - drag.gy, r.height - li.offsetHeight) - li.offsetTop}px)`;
 }
-function dragLoop(){ // 화면 위나 아래 끝으로 끌면 목록을 굴린다
-  if(!drag?.on) return; const s = drag.scroll, r = s.getBoundingClientRect(), m = 72, v = !drag.moved ? 0 : drag.cy < r.top + m ? drag.cy - r.top - m : drag.cy > r.bottom - m ? drag.cy - r.bottom + m : 0;
-  if(v){ const y = s.scrollTop; s.scrollTop += v / 4; if(s.scrollTop !== y) dragMove(); }
+function dragLoop(){ // 화면 위나 아래 끝으로 끌면 목록을 굴린다. 목록의 끝이 보이면 멈춘다
+  if(!drag?.on) return; const s = drag.scroll, r = s.getBoundingClientRect(), l = drag.g.getBoundingClientRect(), m = 72, v = !drag.moved ? 0 : drag.cy < r.top + m ? drag.cy - r.top - m : drag.cy > r.bottom - m ? drag.cy - r.bottom + m : 0;
+  if(v){ const y = s.scrollTop; s.scrollTop += v < 0 ? Math.max(v / 4, Math.min(0, l.top - r.top - 12)) : Math.min(v / 4, Math.max(0, l.bottom - r.bottom + 12)); if(s.scrollTop !== y) dragMove(); }
   requestAnimationFrame(dragLoop);
 }
 sortable($('shotGrid'), $('siteScroll'), {now: e => arranging && !!e.target.closest('.pic'), can: () => !picking && $('shotGrid').children.length > 1, save: saveOrder});
@@ -1996,10 +2015,10 @@ function shareJpg(x, list){ // 공유할 사진. 사진을 고치기 전까지�
 async function bake(x, list, img, sig){ // 보낼 사진을 그려서 보관한다
   const c = picOf({img, items: x.items, room: x.room, plan: planIn(list, x)}, SEND_PX), blob = await toBlob(c, 'image/jpeg', .85); write([['photos', 'jpg_' + x.id, {sig, blob}]]); return blob;
 }
-let shareNo = 0, shareFiles = [], shared = false;
+let shareNo = 0, shareFiles = [], shared = false, kept = false; // kept: 기기에 모두 저장했는지. 단추의 data-send는 0 준비 중, 1 보낼 수 있음, 2 보냄
 async function share(only){ // only: 고른 사진의 id 모음. 없으면 현장 전체
   const no = ++shareNo, list = await shotsOf(site.id), shots = list.filter(x => !only || only.has(x.id)), p = $('shareP'), stop = () => no !== shareNo || !$('dShare').open; if(no !== shareNo || !shots.length) return;
-  shared = false; shareFiles = []; $('shareT').textContent = `'${site.name}' 사진 ${shots.length}장`; $('shareBtns').replaceChildren(); $('shareSave').hidden = true; p.textContent = '사진을 준비하고 있습니다.'; $('dShare').showModal();
+  shared = kept = false; shareFiles = []; $('shareT').textContent = `'${site.name}' 사진 ${shots.length}장`; $('shareBtns').replaceChildren(); $('shareSave').hidden = true; p.textContent = '사진을 준비하고 있습니다.'; $('dShare').showModal();
   try{
     for(const [k, x] of shots.entries()){
       p.textContent = `사진을 준비하고 있습니다 (${k + 1}/${shots.length})`;
@@ -2017,39 +2036,45 @@ function canSend(fs){ // 사진을 다른 앱으로 넘길 수 없는 브라우�
   $('shareP').textContent = '이 브라우저에서는 카카오톡으로 바로 보낼 수 없습니다. 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; return false;
 }
 const leadBtn = () => { const l = [...$('shareBtns').children]; if(!l.some(b => b.classList.contains('main'))) l.find(b => b.dataset.send === '1')?.classList.add('main'); }; // 다음에 누를 단추를 눈에 띄게
+const partOf = (from, n, all) => n === all ? `사진 ${n}장` : n > 1 ? `${from}~${from + n - 1}번째 사진` : `${from}번째 사진`;
+function face(b, who, text){ // 여러 현장을 보낼 때는 현장 이름과 묶음을 두 줄로 쓴다. 글이 바뀌어도 단추 높이가 같아야 다른 단추가 밀리지 않는다
+  if(!who){ b.textContent = text; return; } const d = document.createElement('span'), n = document.createElement('b'), t = document.createElement('small'); n.textContent = who + ' '; t.textContent = text; d.append(n, t); b.replaceChildren(d); b.classList.add('duo');
+}
 function sendBtns(files, who = ''){ // 10장, 45MB가 넘지 않게 묶어서 묶음마다 보내기 단추를 만든다
   const groups = []; let g = null, mb = 0, from = 1;
   for(const f of files){ if(!g || g.length >= SHARE_N || mb + f.size / 1e6 > SHARE_MB){ groups.push(g = []); mb = 0; } g.push(f); mb += f.size / 1e6; }
   return groups.map(fs => {
-    const b = document.createElement('button'), name = (who && who + ' ') + (groups.length > 1 ? (fs.length > 1 ? `${from}~${from + fs.length - 1}번째 사진` : `${from}번째 사진`) : `사진 ${fs.length}장`); from += fs.length;
-    b.className = 'btn'; b.dataset.send = '1'; b.textContent = name + ' 보내기';
+    const b = document.createElement('button'), name = partOf(from, fs.length, files.length); from += fs.length;
+    b.className = 'btn'; b.dataset.send = '1'; face(b, who, name + ' 보내기');
     b.onclick = async () => {
-      try{ await navigator.share({files: fs}); shared = true; b.className = 'btn'; b.dataset.send = '2'; b.textContent = name + ' 다시 보내기'; leadBtn(); $('shareBtns').querySelector('.main')?.focus(); }
+      try{ await navigator.share({files: fs}); shared = true; b.className = 'btn'; b.dataset.send = '2'; face(b, who, name + ' 다시 보내기'); leadBtn(); $('shareBtns').querySelector('.main')?.focus(); }
       catch(e){ if(e.name !== 'AbortError'){ $('shareP').textContent = '공유 화면을 열지 못했습니다. 다시 누르거나, 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; } }
     };
     return b;
   });
 }
 async function shareSites(ss){ // 고른 현장을 현장별로 나눠 보낸다(사용자 결정 12-23). 준비된 현장부터 보낼 수 있다
-  if(!ss.length) return; const no = ++shareNo, p = $('shareP'), stop = () => no !== shareNo || !$('dShare').open; let bad = 0, more = false;
-  shared = false; shareFiles = []; $('shareT').textContent = `현장 ${ss.length}곳 공유`; $('shareSave').hidden = true; p.textContent = '사진을 준비하고 있습니다. 준비된 현장부터 보낼 수 있습니다.';
-  const wait = ss.map(s => { const b = document.createElement('button'); b.className = 'btn'; b.disabled = true; b.textContent = `${s.name} 준비 중`; return b; });
-  $('shareBtns').replaceChildren(...wait); $('dShare').showModal();
+  if(!ss.length) return; const no = ++shareNo, p = $('shareP'), stop = () => no !== shareNo || !$('dShare').open, lists = []; let ready = 0;
+  for(const s of ss){ lists.push(await shotsOf(s.id)); if(no !== shareNo) return; }
+  shared = kept = false; shareFiles = []; $('shareT').textContent = `현장 ${ss.length}곳 공유`; $('shareSave').hidden = true;
+  // 안내 글과 단추 수를 처음부터 다 정해 두어, 준비하는 동안 단추 자리가 움직이지 않게 한다(12-24)
+  p.textContent = '현장마다 보내기를 누르고 카카오톡을 고른 다음, 받을 사람이나 단톡방을 고르세요. 준비된 현장부터 보낼 수 있습니다.' + (lists.some(l => l.length > SHARE_N) ? ` 사진이 ${SHARE_N}장이 넘는 현장은 나눠서 보냅니다.` : '');
+  const wait = lists.map((l, i) => Array.from({length: Math.max(1, Math.ceil(l.length / SHARE_N))}, () => { const b = document.createElement('button'); b.className = 'btn'; b.disabled = true; b.dataset.send = '0'; face(b, ss[i].name, '준비 중'); return b; }));
+  const tell = (i, t, end) => { for(const b of wait[i]){ face(b, ss[i].name, t); if(end) delete b.dataset.send; } };
+  $('shareBtns').replaceChildren(...wait.flat()); $('dShare').showModal();
   for(const [i, s] of ss.entries()){
-    const fs = [];
-    try{
-      const list = await shotsOf(s.id); if(stop()) return;
-      for(const [k, x] of list.entries()){ wait[i].textContent = `${s.name} 준비 중 ${k + 1}/${list.length}`; const b = await shareJpg(x, list); if(stop()) return; if(!b) throw 0; fs.push(new File([b], fileName(p2(k + 1), 'jpg', x.room, s), {type: 'image/jpeg'})); }
-    }catch(e){ if(stop()) return; bad++; wait[i].textContent = `${s.name} 준비하지 못함`; continue; }
-    shareFiles.push(...fs); if(!canSend(fs)){ wait[i].textContent = `${s.name} 사진 ${fs.length}장`; continue; }
-    const bs = sendBtns(fs, s.name); more ||= bs.length > 1; wait[i].replaceWith(...bs); leadBtn();
+    const fs = [], list = lists[i];
+    try{ for(const [k, x] of list.entries()){ tell(i, `준비 중 ${k + 1}/${list.length}`); const b = await shareJpg(x, list); if(stop()) return; if(!b) throw 0; fs.push(new File([b], fileName(p2(k + 1), 'jpg', x.room, s), {type: 'image/jpeg'})); } }
+    catch(e){ if(stop()) return; tell(i, '준비하지 못했습니다. 다시 공유해 주세요', true); continue; }
+    if(!fs.length){ tell(i, '사진이 없습니다', true); continue; }
+    ready++; shareFiles.push(...fs); if(!canSend(fs)){ tell(i, `사진 ${fs.length}장`, true); continue; }
+    sendBtns(fs, s.name).forEach((b, k) => wait[i][k] ? wait[i][k].replaceWith(b) : $('shareBtns').append(b)); leadBtn(); // 용량 때문에 묶음이 더 생기면 맨 아래에 붙인다
   }
-  if(!shareFiles.length || !navigator.canShare?.({files: shareFiles.slice(0, 1)})) { if(!shareFiles.length) p.textContent = '사진을 준비하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.'; return; }
-  p.textContent = '현장마다 보내기를 누르고 카카오톡을 고른 다음, 받을 사람이나 단톡방을 고르세요.' + (more ? ` 사진이 ${SHARE_N}장이 넘는 현장은 나눠서 보냅니다.` : '') + (bad ? ` 준비하지 못한 현장이 ${bad}곳 있습니다. 다른 앱을 닫고 다시 해 보세요.` : '');
+  if(!ready) p.textContent = '사진을 준비하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.';
 }
 $('shareSave').onclick = async () => {
   const fs = shareFiles; for(const f of fs){ if(!await download(f, f.name)) return; await new Promise(r => setTimeout(r, 400)); }
-  shared = true; $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 다운로드 폴더를 확인하세요.`;
+  shared = kept = true; $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 다운로드 폴더를 확인하세요.`;
 };
 $('shareNo').onclick = () => $('dShare').close();
 $('dShare').addEventListener('close', () => { shareNo++; shareFiles = []; $('shareBtns').replaceChildren(); if(shared && (picking || homePick)) history.back(); shared = false; }); // 보냈으면 고르기도 끝낸다
