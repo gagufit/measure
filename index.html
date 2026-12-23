@@ -75,6 +75,26 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .grid small{display:block;padding:0 6px;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
 .grid small em{font-style:normal;color:var(--warn);font-weight:600}
 .grid small span{color:var(--good);font-weight:600}
+/* 길게 눌러 끌기 */
+.sites,.grid{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.sites{position:relative}
+.sites li.lift{position:relative;z-index:3;box-shadow:0 0 0 2px var(--tape),0 16px 32px rgba(0,0,0,.24)}
+/* 현장 이름 찾기, 공유할 현장 고르기 */
+#findRow{position:relative;flex:none;width:100%;max-width:752px;margin:0 auto;padding:12px 16px 0}
+#siteFind{padding-right:52px;appearance:none;-webkit-appearance:none}
+#siteFind::-webkit-search-cancel-button{display:none}
+#findX{position:absolute;right:18px;top:14px;display:grid;place-items:center;width:44px;height:44px;color:var(--mute)}
+#siteTip{padding-top:12px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
+#siteTip:not([hidden])+.sites{margin-top:10px}
+#home.picking .head h1{padding-left:0}
+#home.picking .bin{display:none}
+.picking .sites li{padding-right:0}
+.picking .sites button:not(.bin){grid-template-columns:72px 1fr 32px}
+.picking .sites button:disabled{opacity:.45;cursor:default}
+.picking .sites button[aria-pressed=true]{box-shadow:inset 0 0 0 3px var(--tape)}
+.sites .tick{position:static;background:none;border-color:var(--edge)}
+.picking .sites button[aria-pressed=true] .tick{background:var(--tape);border-color:var(--ont);color:var(--ont)}
+.picking .sites button:disabled .tick{visibility:hidden}
 /* 공유할 사진 고르기 */
 .tick{display:none;position:absolute;top:12px;right:12px;width:32px;height:32px;border-radius:50%;place-items:center;background:rgba(10,10,11,.55);border:2px solid #fff;color:transparent}
 .picking .tick{display:grid}
@@ -236,8 +256,8 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .save{margin-top:32px;display:grid;gap:8px}
 .save h2{margin:0!important}
 .note{font-weight:400;font-size:14px;color:var(--mute)}
-input[type=text],textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--surf);min-height:48px}
-input[type=text]:focus,textarea:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
+input[type=text],input[type=search],textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--edge);border-radius:var(--r);background:var(--surf);min-height:48px}
+input[type=text]:focus,input[type=search]:focus,textarea:focus,select:focus{outline:2px solid var(--ink);outline-offset:-1px}
 textarea{resize:none;display:block}
 .warn{font-size:14px;color:var(--warn)}
 
@@ -317,8 +337,10 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 <body>
 
 <main id="home" hidden>
-  <div class="head"><h1>실측 현장</h1></div>
+  <div class="head"><h1 id="homeName">실측 현장</h1><button class="txt" id="homeOff" hidden>취소</button></div>
+  <div id="findRow" hidden><input type="search" id="siteFind" maxlength="30" autocomplete="off" enterkeyhint="search" aria-label="현장 이름 검색" placeholder="현장 이름 검색"><button id="findX" aria-label="검색 지우기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="scroll">
+    <p id="siteTip" role="status" hidden></p>
     <ul class="sites" id="siteRows"></ul>
     <div id="homeEmpty" hidden>
       <p class="empty">아직 현장이 없습니다. 새 현장을 만들고 사진을 찍어 치수를 적으세요.</p>
@@ -337,7 +359,8 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
     <p class="note" id="hzMsg" role="status"></p>
     <button class="all" id="hzAll" hidden>목록에 줄자가 없으면 모든 기기 보기</button>
   </div>
-  <div class="bar"><button class="btn main" id="bSite">새 현장</button><button class="btn" id="hzBtn" hidden></button></div>
+  <div class="bar" id="barHome"><button class="btn main" id="bSite">새 현장</button><button class="btn" id="homeShare" hidden>공유</button><button class="btn" id="hzBtn" hidden></button></div>
+  <div class="bar" id="barHomePick" hidden><button class="btn" id="homeAll"></button><button class="btn main" id="homeSend"></button></div>
 </main>
 <script>
 /* 의견 보내기·후원하기: 링크를 넣으면 보이고, 비어 있으면 숨어요 */
@@ -479,7 +502,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
     <h3>가구</h3><div class="pickset" id="needKind" role="group" aria-label="가구"></div>
     <div id="needShape" hidden><h3 id="needShapeT">주방 모양</h3><div class="pickset" id="needShapes" role="group" aria-labelledby="needShapeT"></div><div class="pickset" id="needIsland"></div></div>
     <div id="needName" hidden><h3><label for="needNameTxt">가구 이름</label></h3><p><input type="text" id="needNameTxt" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="목록에 없는 가구 (예: 화장대)"></p></div>
-    <div id="needMore"><h3 id="qtyT">현장에 있는 것 <small id="qtyS">화살표로 개수를 바꾸세요</small></h3><div class="qty" id="needQty" role="group" aria-labelledby="qtyT"></div>
+    <div id="needMore"><h3 id="qtyT">현장에 있는 것 <small id="qtyS">−와 +로 개수를 바꾸세요</small></h3><div class="qty" id="needQty" role="group" aria-labelledby="qtyT"></div>
     <button type="button" class="btn" id="qtyAdd">+ 항목 더하기</button>
     <h3 id="todoT">재야 할 치수 <span id="todoN"></span></h3><div id="needRows"></div></div>
   </div>
@@ -488,7 +511,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
 <dialog class="sheet" id="dExtra" aria-labelledby="dExtraT">
   <div class="shead"><h2 id="dExtraT" tabindex="-1" autofocus>현장에 있는 것 고르기</h2><button class="btn main" id="extraOff">다 골랐어요</button></div>
   <div class="sbody">
-    <p class="note">현장에 있는 것을 누르세요. 개수는 고른 뒤 화살표로 바꿉니다.</p>
+    <p class="note">현장에 있는 것을 누르세요. 개수는 고른 뒤 −와 +로 바꿉니다.</p>
     <div class="pickset" id="extraPick" role="group" aria-label="현장에 있는 것"></div>
   </div>
 </dialog>
@@ -1550,7 +1573,7 @@ $('needOff').onclick = () => $('dNeed').close();
 const setCount = (k, c) => { const p = planNow(); if(!p) return; fitAt = null; setPlan({...p, extra: [...(p.extra || []).filter(x => x !== k && EXTRAS[x]), ...Array(clamp(c, 0, 20)).fill(k)]}); };
 function fillQty(plan){
   const ks = Object.keys(EXTRAS).filter(k => countOf(plan, k) > 0);
-  $('qtyS').textContent = ks.length ? '화살표로 개수를 바꾸세요' : '아직 고른 것이 없습니다';
+  $('qtyS').textContent = ks.length ? '−와 +로 개수를 바꾸세요' : '아직 고른 것이 없습니다';
   $('needQty').hidden = !ks.length;
   $('needQty').replaceChildren(...ks.map(k => { // 0으로 줄이면 목록에서 빠진다
     const n = EXTRAS[k][0], d = document.createElement('div'), t = document.createElement('span'), s = document.createElement('small'), v = document.createElement('b');
@@ -1558,7 +1581,7 @@ function fillQty(plan){
     const show = c => { v.textContent = c; s.hidden = c < 2; d.className = 'on'; up.disabled = c > 19; };
     const step = (say, path, by) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.key = `q_${k}_${by}`; b.setAttribute('aria-label', `${n} ${say}`); b.innerHTML = `<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
       b.onclick = () => { const c = clamp(countOf(planNow(), k) + by, 0, 20); setCount(k, c); if(c) { show(c); fillRows(); } else fillNeed(); }; return b; };
-    const dn = step('하나 빼기', 'M15 5l-7 7 7 7', -1), up = step('하나 더하기', 'M9 5l7 7-7 7', 1);
+    const dn = step('하나 빼기', 'M5 12h14', -1), up = step('하나 더하기', 'M5 12h14M12 5v14', 1);
     show(countOf(plan, k)); d.append(t, dn, v, up); return d;
   }));
 }
@@ -1639,7 +1662,7 @@ $('room').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing) $('room').b
 const p2 = n => String(n).padStart(2, '0');
 const ymd = d => p2(d.getFullYear() % 100) + p2(d.getMonth() + 1) + p2(d.getDate());
 const clean = t => t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim();
-const fileName = (kind, ext, r = room) => [ymd(new Date()), clean(site.name), clean(r), kind].filter(Boolean).join('_') + '.' + ext;
+const fileName = (kind, ext, r = room, s = site) => [ymd(new Date()), clean(s.name), clean(r), kind].filter(Boolean).join('_') + '.' + ext;
 // 클로드 링크 안에서는 일반 내려받기가 막혀 있어 링크가 주는 저장 기능을 쓴다. 저장을 시작했으면 true
 const linkSave = window.claude?.use ? window.claude.use('downloads').catch(() => null) : null;
 const say = t => { $('saved').textContent = t; };
@@ -1688,7 +1711,7 @@ function upTo(h){ if(history.state?.in) history.back(); else { history.replaceSt
 addEventListener('popstate', () => history.state?.pick ? history.back() : route()); // 이미 끝낸 사진 고르기 자리는 건너뛴다
 let turnNo = 0;
 async function route(){
-  const n = ++turnNo, [, s, p] = /^#\/(\w+)(?:\/(\w+))?$/.exec(location.hash) || [];
+  dragOff(); const n = ++turnNo, [, s, p] = /^#\/(\w+)(?:\/(\w+))?$/.exec(location.hash) || [];
   for(const d of document.querySelectorAll('dialog[open]')) d === $('dDim') || d === $('dNote') ? shut(d) : d.close();
   if(keepT) keepNow();
   const st = s && (site?.id === s ? site : await get('sites', s)), sh = st && p && (saving.get(p)?.rec || await get('shots', p));
@@ -1713,7 +1736,7 @@ $('siteBack').onclick = () => upTo('');
 let urls = [];
 // 사진이 아직 없는 자리에 보이는 그림
 const NOPIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 60" fill="none" stroke="#85858b" stroke-width="1.5" stroke-linejoin="round"><path d="M30 24h5l2-3h6l2 3h5v16H30z"/><circle cx="40" cy="31.5" r="4"/></svg>');
-function picture(blob){ const i = document.createElement('img'); i.className = 'pic'; i.alt = ''; if(blob) setPic(i, blob); else i.src = NOPIC; return i; }
+function picture(blob){ const i = document.createElement('img'); i.className = 'pic'; i.alt = ''; i.draggable = false; if(blob) setPic(i, blob); else i.src = NOPIC; return i; }
 function setPic(i, blob){ const u = URL.createObjectURL(blob); urls.push(u); i.src = u; }
 function card(pic, title, sub, fn){
   const li = document.createElement('li'), b = document.createElement('button'), d = document.createElement('span'), t = document.createElement('b'), m = document.createElement('small');
@@ -1724,13 +1747,43 @@ const byMade = (a, b) => a.made - b.made;
 function clearPics(){ for(const u of urls) URL.revokeObjectURL(u); urls = []; }
 async function openHome(n){
   const [list, shots] = [await all('sites'), (await all('shots')).sort(byMade)]; if(n !== turnNo) return;
-  const rows = list.map(s => { const h = shots.filter(x => x.site === s.id).sort(byOrder(s.order || [])); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => b.at - a.at);
+  const o = await get('work', 'siteorder') || []; if(n !== turnNo) return; // 끌어서 정한 현장 순서. 그 뒤에 만든 현장은 맨 위에 놓는다
+  const rows = list.map(s => { const h = shots.filter(x => x.site === s.id).sort(byOrder(s.order || [])); return {s, h, at: Math.max(s.made, ...h.map(x => x.at))}; }).sort((a, b) => { const i = o.indexOf(a.s.id), j = o.indexOf(b.s.id); return i < 0 || j < 0 ? (j < 0) - (i < 0) || b.at - a.at : i - j; });
   site = null; clearPics();
-  $('siteRows').replaceChildren(...rows.map(({s, h, at}) => card(picture(h.find(x => x.thumb)?.thumb), s.name, `사진 ${h.length}장 · ${dayText(at)}`, () => go('#/' + s.id))));
+  $('siteRows').replaceChildren(...rows.map(({s, h, at}) => card(picture(h.find(x => x.thumb)?.thumb), s.name, `사진 ${h.length}장 · ${dayText(at)}`, () => homePick ? toggleSite(s.id) : go('#/' + s.id))));
+  rows.forEach(({s, h}, k) => { const li = $('siteRows').children[k], t = document.createElement('span'); t.className = 'tick'; t.innerHTML = TICK; li.dataset.id = s.id; li.dataset.name = s.name; li.dataset.n = h.length; li.firstElementChild.append(t); });
   rows.forEach(({s}, k) => { if(s.done){ const m = document.createElement('span'); m.className = 'fin'; m.textContent = ' · 실측 완료'; $('siteRows').children[k].querySelector('small').append(m); } });
   rows.forEach(({s}, k) => { const b = document.createElement('button'); b.className = 'bin'; b.setAttribute('aria-label', `${s.name} 현장 지우기`); b.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>'; b.onclick = () => askSiteDel(s); $('siteRows').children[k].append(b); });
-  $('homeEmpty').hidden = list.length > 0; laserUi(); show('home');
+  $('homeEmpty').hidden = list.length > 0; if(list.length < 2) $('siteFind').value = ''; setHomePick(null); laserUi(); show('home');
 }
+const TICK = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+/* ── 현장 이름 찾기, 여러 현장을 골라 공유하기 ── */
+let homePick = null; // 고른 현장의 id 모음. 고르는 중이 아니면 null
+const siteLis = () => [...$('siteRows').children], inFind = s => s.normalize('NFC').toLowerCase().replace(/\s+/g, ''); // 띄어쓰기와 대소문자는 가리지 않는다
+function setHomePick(v){
+  homePick = v; const p = !!v, lis = siteLis(); $('home').classList.toggle('picking', p);
+  $('homeName').textContent = p ? '공유할 현장' : '실측 현장'; $('homeOff').hidden = $('barHomePick').hidden = !p; $('barHome').hidden = p;
+  for(const li of lis){ const b = li.firstElementChild; b.disabled = p && li.dataset.n === '0'; p ? b.setAttribute('aria-pressed', v.has(li.dataset.id)) : b.removeAttribute('aria-pressed'); }
+  $('findRow').hidden = lis.length < 2; $('homeShare').hidden = !lis.length; $('homeShare').disabled = !lis.some(li => li.dataset.n !== '0'); findSites();
+}
+function findSites(){ // 이름이 맞는 현장만 보인다. 고른 현장은 가려져도 고른 채로 남는다
+  const q = inFind($('siteFind').value), lis = siteLis(); for(const li of lis) li.hidden = !!q && !inFind(li.dataset.name).includes(q);
+  const k = lis.filter(li => !li.hidden).length, t = $('siteTip'); $('findX').hidden = !$('siteFind').value; t.hidden = lis.length < 2;
+  t.textContent = q ? (k ? `찾은 현장 ${k}곳` : '이 이름이 들어간 현장이 없습니다.') : homePick ? '공유할 현장을 누르세요.' : `현장 ${k}곳 · 길게 눌러 끌면 위치가 바뀝니다`;
+  if(!homePick) return; const can = canPick(), b = $('homeSend'); b.disabled = !homePick.size; b.textContent = homePick.size ? `${homePick.size}곳 공유` : '현장을 고르세요';
+  $('homeAll').disabled = !can.length; $('homeAll').textContent = can.length && can.every(id => homePick.has(id)) ? '모두 빼기' : '모두 고르기';
+}
+const canPick = () => siteLis().filter(li => !li.hidden && li.dataset.n !== '0').map(li => li.dataset.id);
+function toggleSite(id){ homePick.has(id) ? homePick.delete(id) : homePick.add(id); setHomePick(homePick); }
+$('siteFind').oninput = findSites; $('siteFind').onkeydown = e => { if(e.key === 'Enter' && !e.isComposing) e.target.blur(); };
+$('siteRows').addEventListener('touchmove', () => { if(document.activeElement === $('siteFind')) $('siteFind').blur(); }, {passive: true}); // 목록을 밀면 자판을 내린다
+$('findX').onclick = () => { $('siteFind').value = ''; findSites(); $('siteFind').focus(); };
+$('homeShare').onclick = () => { history.pushState({in: 1, pick: 1}, '', location.href); setHomePick(new Set()); };
+$('homeOff').onclick = () => history.back();
+$('homeAll').onclick = () => { const can = canPick(), off = can.every(id => homePick.has(id)); for(const id of can) off ? homePick.delete(id) : homePick.add(id); setHomePick(homePick); };
+$('homeSend').onclick = () => shareSites(siteLis().filter(li => homePick.has(li.dataset.id)).map(li => ({id: li.dataset.id, name: li.dataset.name})));
+
 async function addSite(name){
   const id = uid(); if(!await write([['sites', id, {id, name, made: Date.now()}]])) return null;
   navigator.storage?.persist?.().catch(() => {}); return id; // 휴대폰 공간이 모자랄 때 브라우저가 먼저 지우지 않게 부탁한다
@@ -1741,7 +1794,7 @@ $('bSite').onclick = () => askName(null); $('siteRen').onclick = () => askName(s
 $('siteForm').onsubmit = async e => {
   e.preventDefault(); const name = $('siteTxt').value.trim(), s = naming; if(!name){ $('siteTxt').focus(); return; }
   $('dSite').close();
-  if(s){ if(await write([['sites', s.id, {...s, name}]])){ site = {...s, name}; route(); } } else { const id = await addSite(name); if(id) go('#/' + id); }
+  if(s){ if(await write([['sites', s.id, {...s, name}]])){ site = {...s, name}; route(); } } else { const id = await addSite(name); if(id){ $('siteFind').value = ''; go('#/' + id); } }
 };
 let onYes = null;
 function askDel(title, text, yes, fn){ $('askT').textContent = title; $('askP').textContent = text; $('askYes').textContent = yes; onYes = fn; $('dAsk').showModal(); }
@@ -1759,8 +1812,7 @@ async function openSite(s, n){
   site = s; clearPics(); siteErr('');
   const pics = shots.map(x => picture(x.thumb));
   $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => picking ? togglePick(x.id) : arranging ? null : go(`#/${s.id}/${x.id}`))));
-  $('shotCount').textContent = `사진 ${shots.length}장`;
-  [...$('shotGrid').children].forEach((li, k) => { const b = li.firstElementChild, t = document.createElement('span'); b.classList.add('card'); t.className = 'tick'; t.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>'; li.dataset.id = b.dataset.id = shots[k].id; b.append(t); li.append(moveBtns(li));
+  [...$('shotGrid').children].forEach((li, k) => { const b = li.firstElementChild, t = document.createElement('span'); b.classList.add('card'); t.className = 'tick'; t.innerHTML = TICK; li.dataset.id = b.dataset.id = shots[k].id; b.append(t); li.append(moveBtns(li));
     const x = shots[k], mates = sameRoom(shots, x.room), plan = planIn(shots, x), left = needLeft(plan, mates.length ? mates.flatMap(y => y.items) : x.items).length;
     if(needList(plan).length){ const m = document.createElement(left ? 'em' : 'span'); m.textContent = left ? ` · ${left}곳 남음` : ' · 다 잼'; b.querySelector('small').append(m); } });
   arranging = false; setPicking(null);
@@ -1834,7 +1886,7 @@ function siteChrome(){ // 고르기와 순서 바꾸기에 맞춰 현장 화면�
   $('site').classList.toggle('picking', p); $('site').classList.toggle('arranging', a);
   for(const id of ['siteBack', 'siteRen', 'barSite', 'siteDel']) $(id).hidden = p || a;
   $('pickOff').hidden = $('barPick').hidden = !p; $('arrOff').hidden = $('arrTip').hidden = !a;
-  $('gridHead').hidden = !n || a; $('bArr').hidden = p || n < 2;
+  $('shotCount').textContent = `사진 ${n}장` + (p || n < 2 ? '' : ' · 길게 눌러 끌면 위치가 바뀝니다'); $('gridHead').hidden = !n || a; $('bArr').hidden = p || n < 2;
   $('siteName').textContent = p ? '보낼 사진' : a ? '사진 순서 바꾸기' : site.name;
   drawDone();
 }
@@ -1872,10 +1924,10 @@ $('bShare').onclick = () => { history.pushState({in: 1, pick: 1}, '', location.h
 $('pickOff').onclick = () => history.back();
 $('shareAll').onclick = () => setPicking(new Set(picking.size === $('shotGrid').children.length ? [] : [...$('shotGrid').children].map(li => li.dataset.id))); $('sharePick').onclick = send;
 
-/* ── 사진 순서 바꾸기. 사진을 끌어 옮기거나 화살표로 한 칸씩 옮긴다. 휴대폰의 뒤로 가기로도 끝난다 ── */
+/* ── 사진 순서 바꾸기. 사진을 길게 눌러 바로 끌거나, [순서 바꾸기]에서 끌거나 화살표로 한 칸씩 옮긴다. 휴대폰의 뒤로 가기로도 끝난다 ── */
 $('bArr').onclick = () => { history.pushState({in: 1, pick: 1}, '', location.hash); arranging = true; siteChrome(); };
 $('arrOff').onclick = () => history.back();
-async function saveOrder(){ const s = {...site, order: [...$('shotGrid').children].map(li => li.dataset.id)}; if(await write([['sites', s.id, s]]) && site?.id === s.id) site = s; }
+async function saveOrder(){ if(!site) return; const s = {...site, order: [...$('shotGrid').children].map(li => li.dataset.id)}; if(await write([['sites', s.id, s]]) && site?.id === s.id) site = s; }
 function moveBtns(li){ // 한 칸씩 옮기는 단추
   const d = document.createElement('div'); d.className = 'mv';
   for(const [say, k, path] of [['앞으로', -1, 'M15 5l-7 7 7 7'], ['뒤로', 1, 'M9 5l7 7-7 7']]){
@@ -1885,34 +1937,46 @@ function moveBtns(li){ // 한 칸씩 옮기는 단추
   }
   return d;
 }
-let drag = null; // 끌고 있는 사진
-$('shotGrid').addEventListener('pointerdown', e => {
-  if(!arranging || drag || (e.pointerType === 'mouse' && e.button) || !e.target.closest('.pic')) return;
-  const li = e.target.closest('li'), r = li.getBoundingClientRect(); e.preventDefault();
-  drag = {li, id: e.pointerId, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, gx: e.clientX - r.left, gy: e.clientY - r.top, on: false};
-  try{ $('shotGrid').setPointerCapture(e.pointerId); }catch(_){}
-});
-$('shotGrid').addEventListener('pointermove', e => {
-  if(!drag || e.pointerId !== drag.id) return; drag.cx = e.clientX; drag.cy = e.clientY;
-  if(!drag.on){ if(Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return; drag.on = true; drag.li.classList.add('lift'); dragLoop(); }
-  dragMove();
-});
-function dragMove(){ // 손가락 밑에 있는 사진 자리로 옮기고, 끄는 사진은 손가락을 따라오게 한다
-  const {li, cx, cy} = drag, g = $('shotGrid'), kids = [...g.children];
-  const over = kids.find(x => { if(x === li) return false; const r = x.getBoundingClientRect(); return cx >= r.left && cx <= r.right && cy >= r.top && cy <= r.bottom; });
+
+/* ── 목록에서 끌어 옮기기. 현장 목록과 사진 목록이 함께 쓴다. 길게 누르면 들리고, 그 전에 움직이면 화면을 미는 것으로 본다(사용자 결정 12-23) ── */
+const LIFT_MS = 350; let drag = null, noClick = 0; // drag: 누르고 있는 것, noClick: 끌기를 끝낸 때. 바로 뒤에 오는 누름은 버린다
+const idsOf = g => [...g.children].map(li => li.dataset.id).join();
+function sortable(g, scroll, {now = () => false, can = () => true, why = () => '', save}){ // now: 길게 누르지 않아도 바로 끌리는 자리, why: 지금 옮길 수 없는 까닭
+  g.addEventListener('pointerdown', e => {
+    if(drag || !e.isPrimary || (e.pointerType === 'mouse' && e.button) || !can()) return;
+    const li = e.target.closest('li'); if(!li || e.target.closest('.bin,.mv')) return;
+    const r = li.getBoundingClientRect(), fast = now(e); if(fast) e.preventDefault();
+    const d = drag = {g, scroll, save, li, id: e.pointerId, fast, x: e.clientX, y: e.clientY, cx: e.clientX, cy: e.clientY, gx: e.clientX - r.left, gy: e.clientY - r.top, on: false, moved: false, was: idsOf(g)};
+    if(fast){ try{ g.setPointerCapture(e.pointerId); }catch(_){} }
+    else d.t = setTimeout(() => { if(drag !== d) return; noClick = Infinity; try{ g.setPointerCapture(d.id); }catch(_){} const no = why(); if(no){ drag = null; toast(no); return; } navigator.vibrate?.(15); liftUp(d); }, LIFT_MS);
+  });
+  g.addEventListener('pointermove', e => {
+    const d = drag; if(!d || d.g !== g || e.pointerId !== d.id) return; d.cx = e.clientX; d.cy = e.clientY;
+    const far = Math.hypot(e.clientX - d.x, e.clientY - d.y);
+    if(!d.on){ if(!d.fast){ if(far > 10) dragOff(); return; } if(far < 6) return; liftUp(d); }
+    if(far >= 6) d.moved = true; if(d.moved) dragMove();
+  });
+  const end = e => { if(noClick === Infinity) noClick = Date.now(); const d = drag; if(!d || d.g !== g || e.pointerId !== d.id) return; const on = d.on; dragOff(); if(on){ noClick = Date.now(); if(idsOf(g) !== d.was) d.save(); } };
+  g.addEventListener('pointerup', end); g.addEventListener('pointercancel', end);
+  g.addEventListener('touchmove', e => { if(drag?.on && e.cancelable) e.preventDefault(); }, {passive: false}); // 들고 있는 동안에는 화면이 밀리지 않게 한다
+  g.addEventListener('contextmenu', e => { if(drag?.on || drag?.t || noClick === Infinity) e.preventDefault(); }); // 길게 눌렀을 때 브라우저 메뉴가 끌기를 끊지 않게 한다
+  g.addEventListener('click', e => { if(noClick && Date.now() - noClick < 400){ e.stopPropagation(); e.preventDefault(); } noClick = 0; }, true);
+}
+function liftUp(d){ d.on = true; d.li.classList.add('lift'); dragLoop(); }
+function dragOff(){ if(!drag) return; clearTimeout(drag.t); drag.li.classList.remove('lift'); drag.li.style.transform = ''; drag = null; }
+function dragMove(){ // 손가락 밑에 있는 자리로 옮기고, 끄는 것은 손가락을 따라오게 한다
+  const {g, li, cx, cy} = drag, kids = [...g.children], line = g.id === 'siteRows'; // 현장 목록은 한 줄이라 위아래로만 움직인다
+  const over = kids.find(x => { if(x === li) return false; const r = x.getBoundingClientRect(); return (line || (cx >= r.left && cx <= r.right)) && cy >= r.top && cy <= r.bottom; });
   if(over) kids.indexOf(over) < kids.indexOf(li) ? over.before(li) : over.after(li);
-  const r = g.getBoundingClientRect(); li.style.transform = `translate(${cx - r.left - drag.gx - li.offsetLeft}px,${cy - r.top - drag.gy - li.offsetTop}px)`;
+  const r = g.getBoundingClientRect(); li.style.transform = `translate(${line ? 0 : cx - r.left - drag.gx - li.offsetLeft}px,${cy - r.top - drag.gy - li.offsetTop}px)`;
 }
 function dragLoop(){ // 화면 위나 아래 끝으로 끌면 목록을 굴린다
-  if(!drag?.on) return; const s = $('siteScroll'), r = s.getBoundingClientRect(), m = 72, v = drag.cy < r.top + m ? drag.cy - r.top - m : drag.cy > r.bottom - m ? drag.cy - r.bottom + m : 0;
+  if(!drag?.on) return; const s = drag.scroll, r = s.getBoundingClientRect(), m = 72, v = !drag.moved ? 0 : drag.cy < r.top + m ? drag.cy - r.top - m : drag.cy > r.bottom - m ? drag.cy - r.bottom + m : 0;
   if(v){ const y = s.scrollTop; s.scrollTop += v / 4; if(s.scrollTop !== y) dragMove(); }
   requestAnimationFrame(dragLoop);
 }
-function dragEnd(e){
-  if(!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; if(!d.on) return;
-  d.li.classList.remove('lift'); d.li.style.transform = ''; saveOrder();
-}
-$('shotGrid').addEventListener('pointerup', dragEnd); $('shotGrid').addEventListener('pointercancel', dragEnd);
+sortable($('shotGrid'), $('siteScroll'), {now: e => arranging && !!e.target.closest('.pic'), can: () => !picking && $('shotGrid').children.length > 1, save: saveOrder});
+sortable($('siteRows'), $('siteRows').parentElement, {can: () => !homePick && siteLis().length > 1, why: () => $('siteFind').value.trim() ? '검색을 지우면 위치를 바꿀 수 있습니다' : '', save: () => write([['work', 'siteorder', siteLis().map(li => li.dataset.id)]])});
 
 /* ── 공유. 크롬은 한 번에 10장, 50MB까지만 다른 앱으로 넘겨준다. 그보다 많으면 10장씩 나눠 보내거나, 기기에 저장한 뒤 카카오톡에서 고른다 ── */
 const SHARE_N = 10, SHARE_MB = 45;
@@ -1942,28 +2006,52 @@ async function share(only){ // only: 고른 사진의 id 모음. 없으면 현�
       shareFiles.push(new File([b], fileName(p2(k + 1), 'jpg', x.room), {type: 'image/jpeg'}));
     }
   }catch(e){ if(!stop()) p.textContent = '사진을 준비하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.'; return; }
-  const groups = []; let g = null, mb = 0;
-  for(const f of shareFiles){ if(!g || g.length >= SHARE_N || mb + f.size / 1e6 > SHARE_MB){ groups.push(g = []); mb = 0; } g.push(f); mb += f.size / 1e6; }
-  if(!navigator.canShare?.({files: groups[0]})){ p.textContent = '이 브라우저에서는 카카오톡으로 바로 보낼 수 없습니다. 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; return; }
-  p.textContent = '보내기를 누르고 카카오톡을 고른 다음, 받을 사람이나 단톡방을 고르세요.' + (groups.length > 1 ? ` 브라우저가 한 번에 ${SHARE_N}장까지만 넘겨줘서 ${groups.length}번에 나눠 보냅니다. 한 번에 보내려면 아래 '이 기기에 모두 저장'을 누른 뒤 카카오톡에서 사진을 고르세요(최대 30장).` : '');
-  $('shareSave').hidden = groups.length < 2;
-  let from = 1;
-  $('shareBtns').replaceChildren(...groups.map((fs, gi) => {
-    const b = document.createElement('button'), name = groups.length > 1 ? (fs.length > 1 ? `${from}~${from + fs.length - 1}번째 사진` : `${from}번째 사진`) : `사진 ${fs.length}장`; from += fs.length;
-    b.className = gi ? 'btn' : 'btn main'; b.textContent = name + ' 보내기';
+  const bs = sendBtns(shareFiles), many = bs.length > 1;
+  if(!canSend(shareFiles)) return;
+  p.textContent = '보내기를 누르고 카카오톡을 고른 다음, 받을 사람이나 단톡방을 고르세요.' + (many ? ` 브라우저가 한 번에 ${SHARE_N}장까지만 넘겨줘서 ${bs.length}번에 나눠 보냅니다. 한 번에 보내려면 아래 '이 기기에 모두 저장'을 누른 뒤 카카오톡에서 사진을 고르세요(최대 30장).` : '');
+  $('shareSave').hidden = !many; $('shareBtns').replaceChildren(...bs); leadBtn();
+}
+function canSend(fs){ // 사진을 다른 앱으로 넘길 수 없는 브라우저이면 저장하는 길을 알려 준다
+  if(navigator.canShare?.({files: fs.slice(0, 1)})) return true;
+  $('shareP').textContent = '이 브라우저에서는 카카오톡으로 바로 보낼 수 없습니다. 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; return false;
+}
+const leadBtn = () => { const l = [...$('shareBtns').children]; if(!l.some(b => b.classList.contains('main'))) l.find(b => b.dataset.send === '1')?.classList.add('main'); }; // 다음에 누를 단추를 눈에 띄게
+function sendBtns(files, who = ''){ // 10장, 45MB가 넘지 않게 묶어서 묶음마다 보내기 단추를 만든다
+  const groups = []; let g = null, mb = 0, from = 1;
+  for(const f of files){ if(!g || g.length >= SHARE_N || mb + f.size / 1e6 > SHARE_MB){ groups.push(g = []); mb = 0; } g.push(f); mb += f.size / 1e6; }
+  return groups.map(fs => {
+    const b = document.createElement('button'), name = (who && who + ' ') + (groups.length > 1 ? (fs.length > 1 ? `${from}~${from + fs.length - 1}번째 사진` : `${from}번째 사진`) : `사진 ${fs.length}장`); from += fs.length;
+    b.className = 'btn'; b.dataset.send = '1'; b.textContent = name + ' 보내기';
     b.onclick = async () => {
-      try{ await navigator.share({files: fs}); shared = true; b.className = 'btn'; b.textContent = name + ' 다시 보내기'; const nx = b.nextElementSibling; if(nx?.textContent.endsWith(' 보내기') && !nx.textContent.endsWith('다시 보내기')){ nx.className = 'btn main'; nx.focus(); } } // 다음 묶음을 눈에 띄게
-      catch(e){ if(e.name !== 'AbortError'){ p.textContent = '공유 화면을 열지 못했습니다. 다시 누르거나, 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; } }
+      try{ await navigator.share({files: fs}); shared = true; b.className = 'btn'; b.dataset.send = '2'; b.textContent = name + ' 다시 보내기'; leadBtn(); $('shareBtns').querySelector('.main')?.focus(); }
+      catch(e){ if(e.name !== 'AbortError'){ $('shareP').textContent = '공유 화면을 열지 못했습니다. 다시 누르거나, 저장한 뒤 카카오톡에서 사진을 골라 보내 주세요.'; $('shareSave').hidden = false; } }
     };
     return b;
-  }));
+  });
+}
+async function shareSites(ss){ // 고른 현장을 현장별로 나눠 보낸다(사용자 결정 12-23). 준비된 현장부터 보낼 수 있다
+  if(!ss.length) return; const no = ++shareNo, p = $('shareP'), stop = () => no !== shareNo || !$('dShare').open; let bad = 0, more = false;
+  shared = false; shareFiles = []; $('shareT').textContent = `현장 ${ss.length}곳 공유`; $('shareSave').hidden = true; p.textContent = '사진을 준비하고 있습니다. 준비된 현장부터 보낼 수 있습니다.';
+  const wait = ss.map(s => { const b = document.createElement('button'); b.className = 'btn'; b.disabled = true; b.textContent = `${s.name} 준비 중`; return b; });
+  $('shareBtns').replaceChildren(...wait); $('dShare').showModal();
+  for(const [i, s] of ss.entries()){
+    const fs = [];
+    try{
+      const list = await shotsOf(s.id); if(stop()) return;
+      for(const [k, x] of list.entries()){ wait[i].textContent = `${s.name} 준비 중 ${k + 1}/${list.length}`; const b = await shareJpg(x, list); if(stop()) return; if(!b) throw 0; fs.push(new File([b], fileName(p2(k + 1), 'jpg', x.room, s), {type: 'image/jpeg'})); }
+    }catch(e){ if(stop()) return; bad++; wait[i].textContent = `${s.name} 준비하지 못함`; continue; }
+    shareFiles.push(...fs); if(!canSend(fs)){ wait[i].textContent = `${s.name} 사진 ${fs.length}장`; continue; }
+    const bs = sendBtns(fs, s.name); more ||= bs.length > 1; wait[i].replaceWith(...bs); leadBtn();
+  }
+  if(!shareFiles.length || !navigator.canShare?.({files: shareFiles.slice(0, 1)})) { if(!shareFiles.length) p.textContent = '사진을 준비하지 못했습니다. 다른 앱을 닫고 다시 눌러 주세요.'; return; }
+  p.textContent = '현장마다 보내기를 누르고 카카오톡을 고른 다음, 받을 사람이나 단톡방을 고르세요.' + (more ? ` 사진이 ${SHARE_N}장이 넘는 현장은 나눠서 보냅니다.` : '') + (bad ? ` 준비하지 못한 현장이 ${bad}곳 있습니다. 다른 앱을 닫고 다시 해 보세요.` : '');
 }
 $('shareSave').onclick = async () => {
   const fs = shareFiles; for(const f of fs){ if(!await download(f, f.name)) return; await new Promise(r => setTimeout(r, 400)); }
   shared = true; $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 다운로드 폴더를 확인하세요.`;
 };
 $('shareNo').onclick = () => $('dShare').close();
-$('dShare').addEventListener('close', () => { shareNo++; shareFiles = []; $('shareBtns').replaceChildren(); if(shared && picking) history.back(); shared = false; }); // 보냈으면 고르기도 끝낸다
+$('dShare').addEventListener('close', () => { shareNo++; shareFiles = []; $('shareBtns').replaceChildren(); if(shared && (picking || homePick)) history.back(); shared = false; }); // 보냈으면 고르기도 끝낸다
 
 // 예전 버전의 치수 이름은 메모로 옮기고, 소수 값은 반올림한다
 function fromOld({name, space, code, ...i}){
