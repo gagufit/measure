@@ -182,20 +182,40 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .qty b{width:32px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums;color:var(--mute)}
 .qty .on b{color:var(--ink)}
 .needrow{display:flex;justify-content:space-between;gap:12px;align-items:baseline;width:100%;min-height:48px;padding:12px 0;text-align:left;border-bottom:1px solid var(--line)}
-.needrow span{color:var(--warn);font-size:15px}
-.needrow.opt1:not(.ok) span{color:var(--mute)}
+.needrow span{flex:none;color:var(--warn);font-size:16px;font-weight:700}
+/* 재야 할 치수는 테두리로 묶고 가장 크게, 다 잰 치수는 그보다 작지만 읽기 쉬운 진한 글자로 보인다(사용자 요청 12-23) */
+#dNeed #todoT{font-size:19px;font-weight:700;color:var(--ink)}
+#todoN{font-size:16px;color:var(--warn)}
+.todo{margin:8px 0 12px;padding:0 14px;border-radius:var(--r);box-shadow:inset 0 0 0 2px var(--tape)}
+.todo .needrow{min-height:54px}
+.todo .needrow b{font-size:18px;font-weight:700}
+.todo>:last-child{border-bottom:0}
+.todo .note{padding:14px 0;font-size:16px;color:var(--ink)}
+.needrow.opt1:not(.ok) span{color:var(--mute);font-size:15px;font-weight:600}
 .needrow[aria-expanded=true]{border-bottom-color:transparent}
 .needrow small{display:block;font-size:13px;color:var(--mute)}
 .needrow.ok span{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
-.needrow.donetog{color:var(--mute)}
-.needrow.donetog span{color:var(--mute);font-weight:600}
+.needrow.ok b{font-weight:600}
+.needrow.donetog b{font-size:17px;font-weight:700}
+.needrow.donetog span{color:var(--ink);font-size:15px;font-weight:600}
 .fit{display:flex;flex-wrap:wrap;gap:8px;padding:0 0 12px;border-bottom:1px solid var(--line);scroll-margin:16px}
 .fit.side{border-bottom:0;padding-bottom:8px}
 .fit button{min-height:44px;padding:4px 12px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;text-align:left}
 .fit button[aria-pressed=true]{background:var(--tape);color:var(--ont);box-shadow:none}
 #dDim .two2{display:flex;gap:8px}
 #dDim .two2>*{flex:1 1 0;width:0}
-select{min-height:48px;padding:8px;border:1px solid var(--edge);border-radius:var(--r);background:var(--surf)}
+#bName{min-height:48px;padding:4px 32px 4px 12px;border:1px solid var(--edge);border-radius:var(--r);text-align:left;font-size:15px;font-weight:600;line-height:1.25;background:var(--surf) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 12px center}
+/* 항목 고르기: 설비를 누르면 그 줄 바로 아래에 그 설비의 치수만 펼친다(사용자 요청 12-23). dense라서 펼친 칸 뒤의 단추가 윗줄 빈자리를 채운다 */
+.names{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));grid-auto-flow:dense;gap:8px}
+.names button{min-height:48px;padding:4px 8px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:15px;font-weight:600;line-height:1.3}
+.names small{display:block;font-size:13px;font-weight:600;color:var(--warn)}
+.names>button[aria-expanded=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.names>div{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:8px;border-radius:var(--r);background:var(--soft);scroll-margin:8px}
+.names>div button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 14px;font-size:16px;text-align:left}
+.names>div small{flex:none}
+.names>div small.got{color:var(--mute);font-variant-numeric:tabular-nums}
+.names button[aria-pressed=true]{background:var(--tape);color:var(--ont);box-shadow:none}
+.names button[aria-pressed=true] small{color:inherit}
 
 /* 치수표 */
 #table{flex:1;overflow-y:auto;min-height:0;padding:0 16px max(32px,env(safe-area-inset-bottom))}
@@ -261,6 +281,7 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 /* 계산해서 넣기: 칸 오른쪽 끝에 셈한 값을 연하게 보인다(사용자 요청 12-23) */
 .val label.eq input{padding-right:96px!important}
 .val label.eq span{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;opacity:.75}
+#styleTip{margin-bottom:8px}
 .opt{display:flex;align-items:center;gap:12px;padding:4px 0}
 .opt>b{flex:0 0 52px;font-size:14px;font-weight:600;color:var(--mute)}
 .opt>div{flex:1;display:flex;gap:8px}
@@ -272,8 +293,10 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 #lz .btn{flex:1 1 100%;min-height:44px}
 #lz .note{flex:1 1 100%}
 #lz .note:empty{display:none}
-#lzLog{display:flex;gap:6px;flex:1 1 100%}
-#lzLog button{flex:0 1 84px;min-height:44px;padding:0 4px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+/* 다섯 개쯤 보이고 다음 것이 살짝 걸쳐 보여서, 옆으로 밀면 더 있다는 것을 알 수 있다 */
+#lzLog{display:flex;gap:6px;flex:1 1 100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+#lzLog::-webkit-scrollbar{display:none}
+#lzLog button{flex:0 0 60px;min-height:44px;padding:0 4px;border-radius:10px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--edge);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
 #lzLog button:first-child{box-shadow:inset 0 0 0 2px var(--ink)}
 #hz{flex:none;padding:0 16px}
 #hzMsg:not(:empty){padding:12px 0}
@@ -365,7 +388,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
   </div>
 
   <section id="photo" role="tabpanel" aria-labelledby="tPhoto">
-    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 예: 주방 A벽"><button id="bStyle">치수 스타일</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4v5h-5"/><path d="M18.5 9A7 7 0 1 0 19 14"/></svg>사진 회전</button></div>
+    <div class="room"><input type="text" id="room" maxlength="20" autocomplete="off" enterkeyhint="done" aria-label="방 이름" placeholder="방 이름 예: 주방 A벽"><button id="bStyle">전체 치수 스타일</button><button id="bTurn" aria-label="사진을 오른쪽으로 90도 돌리기"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 4v5h-5"/><path d="M18.5 9A7 7 0 1 0 19 14"/></svg>사진 회전</button></div>
     <div id="roomPick" role="group" aria-label="이 현장에서 적은 방 이름" hidden></div>
     <div id="need"><button id="wzBtn" hidden></button><button id="needAll"></button><div id="needGo" role="group" aria-label="남은 치수"></div></div>
     <div id="stage">
@@ -381,7 +404,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
     </div>
     <div class="bar" id="barSel" hidden>
       <button class="btn main" id="sEdit">고치기</button>
-      <button class="btn" id="sStyle">치수 스타일</button>
+      <button class="btn" id="sStyle">개별 치수 스타일</button>
       <button class="btn bad" id="sDel">지우기</button>
       <button class="btn" id="sOff">닫기</button>
     </div>
@@ -423,9 +446,14 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
         <p class="note" id="lzMsg" role="status"></p>
         <div id="lzLog" role="group" aria-label="줄자로 잰 최근 값" hidden></div>
       </div>
-      <div class="two2"><select id="vneed" aria-label="치수 이름"></select><input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 바닥에서 수도까지)"></div>
+      <div class="two2"><input type="hidden" id="vneed"><button type="button" id="bName" aria-haspopup="dialog"></button><input type="text" id="memo" maxlength="40" autocomplete="off" aria-label="치수 메모" placeholder="메모 (예: 바닥에서 수도까지)"></div>
     </form>
   </div>
+</dialog>
+
+<dialog class="sheet" id="dName" aria-labelledby="dNameT">
+  <div class="shead"><h2 id="dNameT" tabindex="-1" autofocus>항목 고르기</h2><button class="txt" id="nameOff">닫기</button></div>
+  <div class="sbody"><div class="names" id="names"></div></div>
 </dialog>
 
 <dialog class="sheet" id="dNote" aria-labelledby="dNoteT">
@@ -438,6 +466,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
 <dialog class="sheet" id="dStyle" aria-labelledby="dStyleT">
   <div class="shead"><h2 id="dStyleT" tabindex="-1" autofocus></h2><button class="txt" id="styleOff">닫기</button></div>
   <div class="sbody">
+    <p class="note" id="styleTip"></p>
     <div id="opts"></div>
     <div class="acts2"><button class="btn" id="styleAll"></button></div>
   </div>
@@ -452,7 +481,7 @@ const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
     <div id="needName" hidden><h3><label for="needNameTxt">가구 이름</label></h3><p><input type="text" id="needNameTxt" maxlength="20" autocomplete="off" enterkeyhint="done" placeholder="목록에 없는 가구 (예: 화장대)"></p></div>
     <div id="needMore"><h3 id="qtyT">현장에 있는 것 <small id="qtyS">화살표로 개수를 바꾸세요</small></h3><div class="qty" id="needQty" role="group" aria-labelledby="qtyT"></div>
     <button type="button" class="btn" id="qtyAdd">+ 항목 더하기</button>
-    <h3>재야 할 치수</h3><div id="needRows"></div></div>
+    <h3 id="todoT">재야 할 치수 <span id="todoN"></span></h3><div id="needRows"></div></div>
   </div>
 </dialog>
 
@@ -851,9 +880,9 @@ function baseHint(){
 }
 function flash(msg){ hint(msg); hintT = setTimeout(baseHint, 2500); }
 
-function setMode(m){ mode = m; if(m === 'note' && want){ want = null; drawNeed(); } $('mDim').setAttribute('aria-pressed', m === 'dim'); $('mNote').setAttribute('aria-pressed', m === 'note'); baseHint(); }
+function setMode(m){ mode = m; if(m === 'note' && want){ want = null; drawNeed(); } $('mDim').setAttribute('aria-pressed', m === 'dim'); $('mNote').setAttribute('aria-pressed', m === 'note'); styleNames(); baseHint(); }
 $('mDim').onclick = () => setMode('dim'); $('mNote').onclick = () => setMode('note');
-function pick(id){ sel = id; if(laser.into !== id) laser.into = null; $('sEdit').textContent = id && items.find(i => i.id === id)?.value === null ? '치수 적기' : '고치기'; $('barTools').hidden = !!id; $('barSel').hidden = !id; baseHint(); paint(); }
+function pick(id){ sel = id; if(laser.into !== id) laser.into = null; $('sEdit').textContent = id && items.find(i => i.id === id)?.value === null ? '치수 적기' : '고치기'; $('barTools').hidden = !!id; $('barSel').hidden = !id; styleNames(); baseHint(); paint(); }
 $('sOff').onclick = () => pick(null);
 $('sDel').onclick = () => { const id = sel; sel = null; change(() => { items = items.filter(i => i.id !== id); }); pick(null); flash('지웠습니다. 되돌리기를 누르면 다시 나옵니다'); };
 $('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it); };
@@ -1034,13 +1063,16 @@ function edit(it, fresh){
   pending = editing;
   if(it.type === 'note'){ $('noteTxt').value = it.text; $('nSave').textContent = fresh ? '적기' : '고치기'; showSheet($('dNote'), it); $('noteTxt').focus(); return; }
   $('val').value = formula(it); $('memo').value = it.memo; fillNames(it); $('dSave').textContent = it.value == null ? '적기' : '고치기'; setSign('-'); calcNote(); arm();
-  laserUi(); showSheet($('dDim'), it); focusVal();
+  laserUi(); showSheet($('dDim'), it); $('lzLog').scrollLeft = 0; focusVal();
 }
-/* 모양 창: 고른 것이 있으면 그것을 바꾸고, 없으면 앞으로 새로 그릴 것의 모양을 바꾼다 */
-function openStyle(){
-  const it = items.find(i => i.id === sel), type = it ? it.type : mode; styling = {type, id: it?.id};
-  $('dStyleT').textContent = (type === 'note' ? '글 메모 스타일' : '치수 스타일') + (it ? '' : ' (새로 그릴 것)');
-  $('styleAll').textContent = type === 'note' ? '이 사진의 글 메모에 모두 적용' : '이 사진의 치수선에 모두 적용';
+/* 모양 창(사용자 결정 12-23). 위 단추는 전체: 이 사진에 적은 것 모두와 앞으로 그릴 것. 아래 단추는 개별: 고른 것 하나만 바꾸고, 다음에 그릴 것에는 영향을 주지 않는다 */
+const kindNow = () => items.find(i => i.id === sel)?.type || mode, styleName = type => type === 'note' ? '메모 스타일' : '치수 스타일';
+function styleNames(){ const n = styleName(kindNow()); $('bStyle').textContent = '전체 ' + n; $('sStyle').textContent = '개별 ' + n; }
+function openStyle(one){
+  const it = one && items.find(i => i.id === sel), type = kindNow(), what = type === 'note' ? '메모' : '치수'; styling = {type, id: it?.id};
+  $('dStyleT').textContent = (it ? '개별 ' : '전체 ') + styleName(type);
+  $('styleTip').textContent = it ? `고른 ${what} 하나만 바뀝니다.` : `이 사진의 ${what} 모두와 앞으로 적을 ${what}에 적용됩니다.`;
+  $('styleAll').textContent = `이 모양을 이 사진의 ${what}에 모두 적용`; $('styleAll').parentElement.hidden = !it;
   fillStyle(); it ? showSheet($('dStyle'), it) : $('dStyle').showModal(); baseHint(); paint();
 }
 function fillStyle(){
@@ -1052,18 +1084,17 @@ function fillStyle(){
     d.append(b, w); return d;
   };
   const set = k => v => {
-    style[type] = {...now, [k]: v}; write([['work', 'style', style]]); // 다음에 그릴 때도 이 모양을 쓴다
-    if(id) change(() => { items = items.map(i => i.id === id ? {...i, style: {...style[type]}} : i); });
+    if(!id){ style[type] = {...now, [k]: v}; write([['work', 'style', style]]); } // 다음에 그릴 때도 이 모양을 쓴다
+    if(id || items.some(i => i.type === type)) change(() => { items = items.map(i => (id ? i.id === id : i.type === type) ? {...i, style: {...look(i), [k]: v}} : i); }); // 전체로 색을 바꿔도 따로 정한 굵기나 선 끝은 그대로 둔다
   };
   const rows = [row('색', Object.entries(COLORS).map(([k, [n, c]]) => [k, n, `<i style="background:${c}"></i>`]), now.color, set('color'))];
   if(type === 'note') rows.push(row('바탕', [[1, '상자'], [0, '글만']], now.box, set('box')));
   else rows.push(row('선 끝', Object.entries(ENDS).map(([k, n]) => [k, n, svg(k, 2)]), now.end, set('end')), row('굵기', THICK.map(([n], k) => [k, n, svg('none', [1.5, 2.5, 5][k])]), now.thick, set('thick')));
-  rows.push(row('글자', SIZES.map(([n], k) => [k, n]), size, v => { setSize(v); $('saved').textContent = ''; write([['work', 'size', v]]); keep(); }));
+  if(!id) rows.push(row('글자', SIZES.map(([n], k) => [k, n]), size, v => { setSize(v); $('saved').textContent = ''; write([['work', 'size', v]]); keep(); }));
   $('opts').replaceChildren(...rows);
-  $('styleAll').disabled = !items.some(i => i.type === type);
 }
-$('bStyle').onclick = $('sStyle').onclick = openStyle;
-$('styleAll').onclick = () => { const {type, id} = styling, st = id ? look(items.find(i => i.id === id)) : style[type]; change(() => { items = items.map(i => i.type === type ? {...i, style: {...st}} : i); }); $('dStyle').close(); };
+$('bStyle').onclick = () => openStyle(false); $('sStyle').onclick = () => openStyle(true);
+$('styleAll').onclick = () => { const {type, id} = styling, st = look(items.find(i => i.id === id)); style[type] = {...st}; write([['work', 'style', style]]); change(() => { items = items.map(i => i.type === type ? {...i, style: {...st}} : i); }); $('dStyle').close(); };
 $('styleOff').onclick = () => $('dStyle').close();
 $('dStyle').addEventListener('close', () => { styling = null; lift = 0; baseHint(); paint(); });
 // 창이 뜨면 바로 자판이 올라오게 값 칸을 고른다
@@ -1122,22 +1153,30 @@ function dimNow(){ // 치수 창에 적힌 대로 만든 치수
 $('stepVal').onsubmit = e => { e.preventDefault(); saveDim(dimNow()); shut($('dDim')); };
 // 치수 창이 떠 있을 때 뒤의 다른 치수를 누르면: 고친 것이 있으면 저장하고, 창만 그 치수로 바꾼다. 자판은 올리지 않는다(사용자 결정 12-22)
 // 배경을 누르면 자판이 올라와 있을 때는 자판만 닫고, 한 번 더 누르면 저장하고 창을 닫는다(사용자 결정 12-23)
-let kbWas = false; const typingIn = () => /^(?:INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox';
-document.addEventListener('pointerdown', () => { kbWas = gapNow > 80 && typingIn(); }, true);
+let kbWas = false, backAt = null; const typingIn = () => /^(?:INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) && document.activeElement.type !== 'checkbox';
+const outOf = (d, e) => { const b = d.getBoundingClientRect(); return e.target === d && (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom); };
+document.addEventListener('pointerdown', e => { kbWas = gapNow > 80 && typingIn(); backAt = e.target.matches?.('dialog') && outOf(e.target, e) ? e.target : null; }, true); // backAt: 배경에서 시작한 누름만 닫기로 본다. 창 안에서 글자를 고르다 밖에서 뗀 것은 아니다
+const kbOnly = () => { const k = kbWas; kbWas = false; if(k) document.activeElement?.blur(); return k; };
+function passOn(e){ // 사진 밖의 단추나 칸(위쪽 막대, 방 이름 칸 등)을 눌러 창을 닫았으면 다시 누르지 않아도 되게 이어서 누른다. 창이 떠 있는 동안 감춰 두었던 아래 단추 줄은 보이지 않던 것이라 누르지 않는다
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a[href], input, textarea, select, summary, label');
+  if(!el || el.closest('#barTools, #barSel, dialog') || el.disabled) return;
+  if(el.matches('input, textarea, select')) el.focus(); else el.click();
+}
+// 다른 창도 배경을 누르면 저장하고 닫는다(사용자 요청 12-23). 고른 것이 바로 저장되는 창은 닫기만 하고, 지울지 묻는 창은 지우지 않고 닫는다
+const SHUT = {
+  dNote: e => { const t = $('noteTxt').value.trim(); if(t && (isNew || t !== items.find(i => i.id === editing?.id)?.text)) commit({...editing, text: t}); shut($('dNote')); passOn(e); },
+  dSite: () => { $('siteTxt').value.trim() ? $('siteForm').requestSubmit() : $('dSite').close(); }
+};
+for(const d of document.querySelectorAll('dialog')) if(d.id !== 'dDim') d.addEventListener('click', e => { if(backAt !== d || !outOf(d, e) || kbOnly()) return; SHUT[d.id] ? SHUT[d.id](e) : d.close(); });
 $('dDim').addEventListener('click', e => {
-  const d = $('dDim'); if(e.target !== d || editing?.type !== 'dim') return;
-  const b = d.getBoundingClientRect(); if(e.clientX >= b.left && e.clientX <= b.right && e.clientY >= b.top && e.clientY <= b.bottom) return; // 창 안
+  const d = $('dDim'); if(backAt !== d || !outOf(d, e) || editing?.type !== 'dim') return;
   const c = cv.getBoundingClientRect(), inCv = e.clientX >= c.left && e.clientX <= c.right && e.clientY >= c.top && e.clientY <= c.bottom, hit = inCv ? findAt([e.clientX - c.left, e.clientY - c.top]) : null;
   if(hit?.it.id === editing.id) return; // 지금 고치는 치수를 누르면 그대로 둔다
-  if(kbWas && hit?.it.type !== 'dim'){ kbWas = false; document.activeElement?.blur(); return; }
+  if(hit?.it.type !== 'dim' && kbOnly()) return;
   const next = dimNow(), same = k => JSON.stringify(next[k] ?? null) === JSON.stringify(editing[k] ?? null);
   if(!['value', 'adj', 'memo', 'need', 'as', 'calc'].every(same)) saveDim(next);
   if(hit?.it.type !== 'dim'){ // 치수가 없는 배경을 누르면 저장하고 창을 닫는다(사용자 결정 12-22)
-    shut(d); if(inCv) return;
-    // 사진 밖의 단추나 칸(위쪽 막대, 방 이름 칸 등)을 눌렀으면 다시 누르지 않아도 되게 이어서 누른다. 창이 떠 있는 동안 감춰 두었던 아래 단추 줄은 보이지 않던 것이라 누르지 않는다
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('button, a[href], input, textarea, select, summary, label');
-    if(!el || el.closest('#barTools, #barSel, dialog') || el.disabled) return;
-    if(el.matches('input, textarea, select')) el.focus(); else el.click();
+    shut(d); if(!inCv) passOn(e);
     return;
   }
   const it = items.find(i => i.id === hit.it.id); if(!it) return;
@@ -1184,7 +1223,8 @@ if(window.visualViewport || vk){
    줄자가 스스로 보내는 묶음: C0 | 명령 | 길이 | 내용 | 검사값,  명령에 대한 답: 상태 | 길이 | 내용 | 검사값 */
 const LZ_SERVICE = '02a6c0d0-0451-4000-b000-fb3210111989', LZ_CHANNEL = '02a6c0d1-0451-4000-b000-fb3210111989';
 const LZ_PUSH = Uint8Array.of(0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A); // 버튼을 누를 때마다 값을 보내 달라는 명령
-const laser = {on: false, busy: false, dev: null, log: [], buf: [], reply: null, into: null, turn: 0}; // log: 최근에 잰 값 5개, turn: 저절로 다시 연결하기를 멈출 때 올린다, into: 방금 줄자 값을 바로 넣은 치수
+const LZ_KEEP = 30; // 남겨 두는 최근 값의 수
+const laser = {on: false, busy: false, dev: null, log: [], buf: [], reply: null, into: null, turn: 0}; // log: 최근에 잰 값(앞이 가장 새 값), turn: 저절로 다시 연결하기를 멈출 때 올린다, into: 방금 줄자 값을 바로 넣은 치수
 // 아이폰이나 클로드 링크처럼 블루투스를 쓸 수 없는 곳에서는 줄자 칸을 아예 보여 주지 않는다
 const laserOk = !!navigator.bluetooth && !(document.featurePolicy?.features().includes('bluetooth') && !document.featurePolicy.allowsFeature('bluetooth'));
 
@@ -1194,7 +1234,7 @@ function laserUi(msg, bad){
   b.hidden = laser.on; b.disabled = w.disabled = laser.busy; w.disabled ||= laser.on;
   b.className = 'all'; for(const x of [w, $('hzBtn')]) x.classList.toggle('on', laser.on);
   w.textContent = laser.on ? '줄자' : laser.busy ? '연결 중' : '줄자 연결'; w.setAttribute('aria-label', laser.on ? '줄자 연결됨' : w.textContent);
-  $('lzLog').hidden = !laser.log.length; $('lzLog').replaceChildren(...laser.log.map((mm, i) => { const c = document.createElement('button'); c.type = 'button'; c.textContent = mm; c.setAttribute('aria-label', `${i ? i + 1 + '번째 전에' : '방금'} 잰 값 ${mm}mm 넣기`); c.onpointerdown = e => e.preventDefault(); c.onclick = () => { putVal(mm); laserUi(`${mm}mm를 넣었습니다.`); }; return c; }));
+  const logX = $('lzLog').scrollLeft; $('lzLog').hidden = !laser.log.length; $('lzLog').replaceChildren(...laser.log.map((mm, i) => { const c = document.createElement('button'); c.type = 'button'; c.textContent = mm; c.setAttribute('aria-label', `${i ? i + 1 + '번째 전에' : '방금'} 잰 값 ${mm}mm 넣기`); c.onpointerdown = e => e.preventDefault(); c.onclick = () => { putVal(mm); laserUi(`${mm}mm를 넣었습니다.`); }; return c; })); $('lzLog').scrollLeft = logX;
   b.textContent = laser.busy ? '연결하고 있습니다' : laser.dev ? '줄자 다시 연결하기' : '블루투스 줄자 연결하기';
   $('hzBtn').disabled = laser.busy || laser.on; $('hzBtn').textContent = laser.on ? '줄자 연결됨' : laser.busy ? '연결하고 있습니다' : laser.dev ? '줄자 다시 연결' : '줄자 연결';
   if(laser.on || laser.busy) $('lzAll').hidden = $('hzAll').hidden = true;
@@ -1223,11 +1263,11 @@ function onLaser(e){ // 받은 바이트를 모아 완성된 묶음만 꺼낸다
 }
 function putVal(mm){ $('val').value = mm + (/[+\-].*$/.exec($('val').value)?.[0] ?? ''); calcNote(); arm(); } // 적어 둔 마감재는 남긴다
 function laserValue(mm){ // 줄자 오차가 1mm를 넘으므로 1mm 단위로 받는다
-  if(laser.log[0] !== mm){ laser.log = [mm, ...laser.log].slice(0, 5); write([['work', 'lzlog', laser.log]]); } // 최근에 잰 값 5개를 남겨 두고 치수 창에서 골라 넣는다(사용자 요청 12-23)
+  if(laser.log[0] !== mm){ laser.log = [mm, ...laser.log].slice(0, LZ_KEEP); write([['work', 'lzlog', laser.log]]); } // 최근에 잰 값을 남겨 두고 치수 창에서 옆으로 밀어 보며 골라 넣는다(사용자 요청 12-23)
   if(navigator.vibrate) navigator.vibrate(40);
   if(editing?.type === 'dim'){
-    putVal(mm);
-    laserUi('줄자에서 받은 값을 넣었습니다. 다시 재면 새 값으로 바뀝니다.');
+    putVal(mm); $('lzLog').scrollLeft = 0;
+    laserUi('받은 값을 넣었습니다. 다시 재면 바뀝니다.');
     return;
   }
   if(editing) return;
@@ -1324,7 +1364,7 @@ const EXTRAS = {
   drain: ['배수구', [SIDE('drain', '배수구'), BACK('drain', '배수구')]],
   manifold: ['분배기', [['manifold_w','분배기 폭','w'], ['manifold_h','분배기 높이','h'], SIDE('manifold', '분배기'), FLOOR('manifold', '분배기')]],
   gas: ['가스 배관', [SIDE('gas', '가스 배관'), FLOOR('gas', '가스 배관')]],
-  vent: ['후드 배기구', [SIDE('vent', '후드 배기구'), FLOOR('vent', '후드 배기구')]],
+  vent: ['후드 배기구', [SIDE('vent', '후드 배기구', {opt: 1}), ['vent_from_back','뒤쪽 벽에서 후드 배기구까지','d', {opt: 1}], [...FLOOR('vent', '후드 배기구'), {opt: 1}], ['vent_from_ceiling','천장에서 후드 배기구까지','h', {opt: 1}]]], // 배기구가 나온 자리에 따라 잴 것이 달라서 필요한 것만 적는다(사용자 결정 12-23)
   outlet: ['콘센트', [SIDE('outlet', '콘센트'), FLOOR('outlet', '콘센트')]],
   panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], SIDE('panel', '분전함'), FLOOR('panel', '분전함')]],
   column: ['기둥', [['column_w','기둥 폭','w'], ['column_d','기둥 깊이','d'], SIDE('column', '기둥')]],
@@ -1414,9 +1454,10 @@ function guessNeed(it){ // 새로 그은 선이 어느 치수인지 정한다. �
 function drawNeed(){
   const plan = planNow(), on = needList(plan).length > 0, left = needLeft(plan, roomItems()), next = needOpen()[0]?.[0], a = $('needAll');
   a.textContent = !on ? '빠진 치수 확인' : left.length ? `남은 치수 ${left.length}` : '다 쟀습니다'; a.className = !on ? '' : left.length ? 'left' : 'done';
-  if(want && !left.some(n => n[0] === want)) want = null;
+  if(want && (!needList(plan).some(n => n[0] === want) || roomItems().some(i => i.need === want && i.value != null))) want = null;
+  const chips = want && !left.some(n => n[0] === want) ? [[want, needName(want)], ...left] : left; // 안 재도 되는 치수도 '지금 재기'를 누르면 보여 준다
   const keepX = $('needGo').scrollLeft;
-  $('needGo').replaceChildren(...left.map(([c, name]) => { const b = document.createElement('button'); b.textContent = name; b.className = c === want ? 'want' : !want && c === next ? 'next' : ''; b.setAttribute('aria-pressed', c === want); b.onclick = () => goNeed(c); return b; }));
+  $('needGo').replaceChildren(...chips.map(([c, name]) => { const b = document.createElement('button'); b.textContent = name; b.className = c === want ? 'want' : !want && c === next ? 'next' : ''; b.setAttribute('aria-pressed', c === want); b.onclick = () => goNeed(c); return b; }));
   $('needGo').scrollLeft = keepX;
 }
 function goNeed(c){
@@ -1480,7 +1521,8 @@ function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 �
   tog.onclick = () => { doneOpen = !open; if(open) fitAt = null; fillRows(); $('dNeed').querySelector('[data-key="r_done"]')?.focus({preventScroll: true}); };
   const todo = rows.filter(r => !r.done).flatMap(r => r.els);
   if(!todo.length && rows.length){ const p = document.createElement('p'); p.className = 'note'; p.textContent = '빠진 치수가 없습니다.'; todo.push(p); }
-  $('needRows').replaceChildren(...todo, ...(done.length ? [tog] : []), ...(open ? done.flatMap(r => r.els) : []));
+  const left = needLeft(plan, its).length, box = document.createElement('div'); box.className = 'todo'; box.append(...todo); $('todoN').textContent = left ? `${left}개 남음` : '';
+  $('needRows').replaceChildren(...(todo.length ? [box] : []), ...(done.length ? [tog] : []), ...(open ? done.flatMap(r => r.els) : []));
 }
 let doneOpen = false; // '다 잰 치수'를 펼쳤는지
 function needRow(c, n, d, o, its, free, btn){ // 재야 할 치수 한 줄과, 눌렀을 때 펼치는 값 고르기
@@ -1536,13 +1578,34 @@ function withSeen(plan, its = roomItems()){ // 이미 항목을 골라 잰 설�
 }
 function saveDim(it){ commit(it); const p = planNow(); if(!KINDS[p?.kind] || !it.need) return; const q = withSeen(p, [it]); if(q !== p) setPlan(q); }
 const optKey = (c, as) => (c || '') + (c && as ? '|' + as : '');
-function fillNames(it){ // 값 적는 창의 항목. 가구를 고른 방이면 재야 할 치수가 먼저 나오고, 설비는 언제든 고를 수 있다(사용자 요청 12-23)
-  const plan = planNow(), list = needList(plan), box = $('vneed');
-  const opt = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; return o; };
-  const flat = l => l.flatMap(([c, n, , o]) => o?.v ? o.v.map(([k, t]) => [optKey(c, k), t]) : [[c, n]]), more = FIX.filter(k => !list.length || !countOf(plan, k)).map(k => [EXTRAS[k][0], flat(EXTRAS[k][1])]), all = flat(list), seen = [...all, ...more.flatMap(x => x[1])], now = optKey(it.need, it.as); if(now && !seen.some(x => x[0] === now)) all.push([now, nameOf(it)]);
-  const group = (name, l) => { const g = document.createElement('optgroup'); g.label = name; g.append(...l.map(x => opt(...x))); return g; };
-  box.replaceChildren(opt('', '항목 없음'), ...(all.length ? [group('재야 할 치수', all)] : []), ...more.map(x => group(...x))); box.value = now;
+/* 값 적는 창의 항목(사용자 요청 12-23). 목록이 길어서 벽·천장, 수도, 후드 배기구 같은 묶음을 먼저 고르고, 고른 묶음의 치수만 펼친다.
+   가구를 고른 방이면 그 방에서 재야 할 것이 먼저 나오고, 설비는 언제든 고를 수 있다 */
+let nameOpen = ''; // 펼친 묶음
+function nameSets(){ // [묶음 이름, [값, 이름, 코드, 꼭 재야 하는지]들]
+  const plan = planNow(), on = !!KINDS[plan?.kind], flat = (l, must) => l.flatMap(([c, n, , o]) => (o?.v || [[c, n]]).map(([k, t]) => [o?.v ? optKey(c, k) : c, t, c, must && !o?.opt]));
+  const sets = !on ? [] : [[shapeOf(plan) ? '벽·천장' : '자리 크기', flat(baseList(plan), true)], ...(plan.island && famOf(plan) === 'kitchen' ? [['아일랜드', flat(ISLAND, true)]] : [])];
+  const have = k => on ? countOf(plan, k) : 0, add = (k, i, m) => sets.push([EXTRAS[k][0] + (m > 1 ? i : ''), flat(EXTRAS[k][1].map(n => numbered(n, EXTRAS[k][0], i, m > 1)), have(k) > 0)]);
+  for(const k of [...FIX.filter(have), ...FIX.filter(k => !have(k))]) for(let i = 1, m = have(k) || 1; i <= m; i++) add(k, i, m);
+  return sets;
 }
+function fillNames(it){ setName(optKey(it.need, it.as), it.need ? nameOf(it) : ''); }
+function setName(v, text){ $('vneed').value = v; $('bName').textContent = text || '항목 고르기'; $('bName').setAttribute('aria-label', text ? `항목: ${text}. 눌러서 바꾸기` : '항목 고르기'); }
+function drawNames(){
+  const now = $('vneed').value, its = roomItems().filter(i => i.id !== editing?.id && i.value != null), out = [], add = (box, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; box.push(b); return b; };
+  const small = (b, t, c = '') => { const s = document.createElement('small'); s.textContent = t; s.className = c; b.append(s); }, pickIt = (v, t) => { setName(v, t); $('dName').close(); };
+  add(out, '항목 없음', () => pickIt('', '')).setAttribute('aria-pressed', !now);
+  for(const [name, list] of nameSets()){
+    const on = nameOpen === name, left = new Set(list.filter(x => x[3] && !its.some(i => i.need === x[2])).map(x => x[2])).size;
+    const b = add(out, name, () => { nameOpen = on ? '' : name; drawNames(); const x = [...$('names').children].find(e => e.dataset.name === name); x?.focus({preventScroll: true}); (x?.nextElementSibling?.matches('div') ? x.nextElementSibling : x)?.scrollIntoView({block: 'nearest'}); });
+    b.dataset.name = name; b.setAttribute('aria-expanded', on); if(list.some(x => x[0] === now)) b.setAttribute('aria-pressed', true); if(left) small(b, `안 잼 ${left}`);
+    if(!on) continue; const box = document.createElement('div'), rows = []; box.setAttribute('role', 'group'); box.setAttribute('aria-label', name); // 펼친 묶음
+    for(const [v, t, c, must] of list){ const r = add(rows, t, () => pickIt(v, t)), got = its.find(i => i.need === c && (!i.as || optKey(c, i.as) === v)); r.setAttribute('aria-pressed', v === now); got ? small(r, label(got), 'got') : must && left && !its.some(i => i.need === c) && small(r, '안 잼'); }
+    box.append(...rows); out.push(box);
+  }
+  $('names').replaceChildren(...out);
+}
+$('bName').onclick = () => { const v = $('vneed').value; nameOpen = nameSets().find(x => x[1].some(y => y[0] === v))?.[0] || ''; drawNames(); $('dName').showModal(); $('names').querySelector('div')?.scrollIntoView({block: 'nearest'}); };
+$('nameOff').onclick = () => $('dName').close();
 
 /* ── 치수표 ── */
 function rowOf(no, text, it){
