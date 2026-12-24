@@ -919,7 +919,7 @@ $('mDim').onclick = () => setMode('dim'); $('mNote').onclick = () => setMode('no
 function pick(id){ sel = id; if(laser.into !== id) laser.into = null; $('sEdit').textContent = id && items.find(i => i.id === id)?.value === null ? '치수 적기' : '고치기'; $('barTools').hidden = !!id; $('barSel').hidden = !id; styleNames(); baseHint(); paint(); }
 $('sOff').onclick = () => pick(null);
 $('sDel').onclick = () => { const id = sel; sel = null; change(() => { items = items.filter(i => i.id !== id); }); pick(null); flash('지웠습니다. 되돌리기를 누르면 다시 나옵니다'); };
-$('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it); };
+$('sEdit').onclick = () => { const it = items.find(i => i.id === sel); if(it) edit(it, false, true); };
 function stepTo(from, to){
   if(!from.length) return; const u = from.pop(), st = u.st, now = JSON.stringify(items), was = items; to.push(st ? {s: now, st: {type: st.type, from: st.to, to: st.from}} : now); items = JSON.parse(st ? u.s : u); sel = null;
   if(st){ style = {...style, [st.type]: st.from}; write([['work', 'style', style]]); }
@@ -1136,6 +1136,10 @@ $('styleOff').onclick = () => $('dStyle').close();
 $('dStyle').addEventListener('close', () => { styling = null; lift = 0; baseHint(); paint(); });
 // 새로 그은 선은 창이 뜨면 바로 자판이 올라오게 값 칸을 고른다
 function focusVal(){ const v = $('val'); v.focus(); v.setSelectionRange(v.value.length, v.value.length); }
+// 값 칸을 처음 누르면 커서를 끝에 둔다. 숫자 앞부분을 눌러도 -10이 중간에 들어가지 않게 한다. 한 번 더 누르면 누른 자리에 커서가 간다
+let valNew = false;
+$('val').parentElement.addEventListener('pointerdown', () => { valNew = document.activeElement !== $('val'); });
+$('val').addEventListener('click', () => { if(valNew) focusVal(); valNew = false; });
 function closed(){ // 다 적은 치수선은 골라 둔 채로 두어 끝을 옮기거나 지울 수 있게 한다
   $('work').classList.remove('sheetOn'); cv.style.height = ''; sizeStage(); if(!editing) return; const id = editing.type === 'dim' && items.some(i => i.id === editing.id) ? editing.id : null; pending = editing = null; lift = 0; pick(id); refresh();
   const w = swapped, m = w && items.find(i => i.id === w.id); swapped = null; // 값을 적고 창을 닫은 뒤, 자리에 따라 이름이 바뀐 앞 치수를 알려 준다(12-24)
