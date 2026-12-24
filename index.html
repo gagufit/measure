@@ -4,15 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=overlays-content">
 <script>
-// 사진과 치수가 밖으로 나가지 않게 막는 설정: 어떤 서버에도 연결할 수 없다. worker-src는 인터넷 없이 열리게 화면을 보관하는 sw.js만 허용한다.
+// 사진과 치수가 밖으로 나가지 않게 막는 설정: 다른 서버에는 연결할 수 없다. worker-src는 인터넷 없이 열리게 화면을 보관하는 sw.js만, manifest-src와 img-src의 'self'는 앱으로 설치할 때 읽는 이름과 아이콘만 쓴다.
 // 클로드 링크에서는 링크 쪽이 외부 연결을 막고, 이 설정을 넣으면 파일 저장 기능까지 막히므로 넣지 않는다.
-if(!window.claude && window.top === window){ const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; worker-src 'self'; form-action 'none'; base-uri 'none'"; document.head.append(m); }
+if(!window.claude && window.top === window){ const m = document.createElement('meta'); m.httpEquiv = 'Content-Security-Policy'; m.content = "default-src 'none'; img-src 'self' blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; form-action 'none'; base-uri 'none'"; document.head.append(m); }
 </script>
 <meta name="theme-color" content="#f4f4f2" media="(prefers-color-scheme:light)">
 <meta name="theme-color" content="#121211" media="(prefers-color-scheme:dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
 <title>사진 실측</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noindex">
 <style>
 :root{color-scheme:light dark;--bg:#f4f4f2;--surf:#fff;--ink:#1a1a19;--mute:#62625e;--soft:#ebebe8;--line:rgba(26,26,25,.09);--edge:rgba(26,26,25,.17);--tape:#ffcf1a;--ont:#1a1a19;--warn:#b3261e;--good:#167a3e;--stage:#1f1f1e;--frame:#2a2a28;--r:12px}
@@ -87,7 +89,8 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #siteTip{padding-top:12px;font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums}
 #siteTip:not([hidden])+.sites{margin-top:10px}
 #home.picking .head h1{padding-left:0}
-#home.picking .bin{display:none}
+#home.picking .bin,#home.picking #bInst{display:none}
+#bInst{margin-top:24px}
 .picking .sites li{padding-right:0}
 .picking .sites button:not(.bin){grid-template-columns:72px 1fr 32px}
 .picking .sites button:disabled{opacity:.45;cursor:default}
@@ -357,6 +360,7 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 <p>틀린 치수 이름, 넣고 싶은 가구나 항목, 불편한 점을 알려 주세요. 확인해서 고칠게요.</p>
 <div class="talk-act"><a id="talk-fb" href="#" target="_blank" rel="noopener" hidden>의견 보내기</a><a id="talk-dn" class="talk-sub" href="#" target="_blank" rel="noopener" hidden>후원하기</a></div>
 </div></section>
+    <button class="btn" id="bInst" hidden>앱으로 설치</button>
     <p class="fine" id="offOk" hidden>인터넷이 안 되는 곳에서도 열 수 있게 준비됐습니다.</p>
     <p class="fine">현장과 사진은 이 기기의 브라우저에만 저장됩니다. 브라우저에서 사이트 데이터를 지우면 함께 사라지니, 실측이 끝나면 사진을 보내거나 저장해 두세요.</p>
   </div>
@@ -2096,6 +2100,12 @@ function fromOld({name, space, code, ...i}){
   // 전에 허락한 줄자를 알려 주는 브라우저라면 도구를 열 때 바로 연결을 시도한다. 알려 주지 않으면 처음 한 번은 직접 고른다
   if(laserOk && navigator.bluetooth.getDevices) try{ const d = (await navigator.bluetooth.getDevices()).find(x => /bosch|glm/i.test(x.name || '')); if(d && !laser.dev && !laser.busy){ laser.dev = d; laserAuto(); } }catch(_){}
 })();
+
+/* ── 앱으로 설치: 설치할 수 있다고 브라우저가 알려 줄 때만 단추를 보인다. 이미 설치했으면 알려 주지 않는다 ── */
+let instAsk = null; const instUi = e => { instAsk = e; $('bInst').hidden = !e || matchMedia('(display-mode: standalone)').matches; }; // 설치한 앱 안에서는 숨긴다
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); instUi(e); });
+addEventListener('appinstalled', () => { instUi(null); toast('설치했습니다. 홈 화면에서 여세요'); });
+$('bInst').onclick = () => { const e = instAsk; instUi(null); e?.prompt().catch(() => {}); }; // 한 번 물어본 것은 다시 쓸 수 없다. 취소하면 브라우저가 다시 알려 줄 때 보인다
 
 /* ── 인터넷이 안 되는 현장에서도 열리게 도구 화면을 휴대폰에 보관한다. 공개 주소에만 sw.js가 있다 ── */
 if(!window.claude && window.top === window && window.isSecureContext && 'serviceWorker' in navigator){
