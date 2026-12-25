@@ -16,7 +16,6 @@ if(!window.claude && window.top === window){ const m = document.createElement('m
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="주방, 붙박이장, 현관장 자리를 실측할 때 쓰는 휴대폰용 도구. 사진 위에 치수선을 긋고 줄자로 잰 mm 값과 메모를 적은 뒤, 치수 적힌 사진(JPG)과 치수표(CSV)로 저장한다. 현장별로 사진을 모아 보고 한꺼번에 공유한다.">
 <style>
 :root{color-scheme:light dark;--bg:#f4f4f2;--surf:#fff;--ink:#1a1a19;--mute:#62625e;--soft:#ebebe8;--line:rgba(26,26,25,.09);--edge:rgba(26,26,25,.17);--tape:#ffcf1a;--ont:#1a1a19;--warn:#b3261e;--good:#167a3e;--stage:#1f1f1e;--frame:#2a2a28;--r:12px}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121211;--surf:#1c1c1b;--ink:#ededeb;--mute:#a3a39e;--soft:#292927;--line:rgba(237,237,235,.08);--edge:rgba(237,237,235,.18);--warn:#ff9a8f;--good:#5fcf8f;--stage:#0a0a0a;--frame:#0f0f0e}}
@@ -1285,7 +1284,7 @@ if(window.visualViewport || vk){
 const LZ_SERVICE = '02a6c0d0-0451-4000-b000-fb3210111989', LZ_CHANNEL = '02a6c0d1-0451-4000-b000-fb3210111989';
 const LZ_PUSH = Uint8Array.of(0xC0, 0x55, 0x02, 0x01, 0x00, 0x1A); // 버튼을 누를 때마다 값을 보내 달라는 명령
 const LZ_KEEP = 30; // 남겨 두는 최근 값의 수
-const laser = {on: false, busy: false, dev: null, log: [], buf: [], reply: null, into: null, turn: 0, other: false, known: false}; // log: 최근에 잰 값(앞이 가장 새 값), turn: 저절로 다시 연결하기를 멈출 때 올린다, into: 방금 줄자 값을 바로 넣은 치수, other: 다시 연결하지 못한 뒤라 다음에 누르면 목록을 연다, known: 연결 방법을 이미 보았는지
+const laser = {on: false, busy: false, dev: null, log: [], buf: [], reply: null, into: null, turn: 0, other: false}; // log: 최근에 잰 값(앞이 가장 새 값), turn: 저절로 다시 연결하기를 멈출 때 올린다, into: 방금 줄자 값을 바로 넣은 치수, other: 다시 연결하지 못한 뒤라 다음에 누르면 목록을 연다
 // 아이폰이나 클로드 링크처럼 블루투스를 쓸 수 없는 곳에서는 줄자 칸을 아예 보여 주지 않는다
 const laserOk = !!navigator.bluetooth && !(document.featurePolicy?.features().includes('bluetooth') && !document.featurePolicy.allowsFeature('bluetooth'));
 
@@ -1377,7 +1376,6 @@ async function laserLink(dev, live = () => true){ // 고른 줄자와 연결하�
 }
 async function laserConnect(all){
   if(laser.busy || laser.on) return;
-  if(!laser.known && !all) return laserHow(); // 처음에는 어떤 줄자가 되는지, 어떻게 연결하는지 먼저 알려 준다(사용자 요청 12-25)
   laser.turn++; laser.busy = true; const again = !!laser.dev && !all && !laser.other; let dev = again ? laser.dev : null;
   laserUi(again ? '' : '목록에서 줄자를 고르세요.');
   try{
@@ -1393,13 +1391,14 @@ async function laserConnect(all){
     if(!dev) $('lzAll').hidden = $('hzAll').hidden = false;
     const why = !dev && e.name === 'NotFoundError' ? '고른 줄자가 없습니다. 줄자의 블루투스를 켜고 다시 누르세요.'
       : dev && e.name === 'NotFoundError' ? '연결할 수 없는 줄자이거나 다른 기기입니다. 연결 방법에서 되는 줄자를 확인하세요.'
-      : again ? '줄자를 찾지 못했습니다. 줄자를 켜면 저절로 연결합니다. 다른 줄자를 쓰려면 다시 누르세요.' : '연결하지 못했습니다. 줄자를 껐다가 켜고, 보쉬 앱을 끈 뒤 다시 누르세요.';
+      : again ? '줄자를 찾지 못했습니다. 줄자를 켜면 저절로 연결합니다. 다른 줄자를 쓰려면 다시 누르세요.' : '연결하지 못했습니다. 줄자를 껐다가 켜고, 줄자 회사의 앱을 끈 뒤 다시 누르세요.';
     laserUi(why, true); if(!editing) flash(why); laserAuto();
   }finally{ laser.reply = null; }
 }
+// 되는 줄자와 모델명은 '블루투스 줄자 연결 방법'을 눌렀을 때만 보여 준다. [줄자 연결]은 바로 목록을 연다(사용자 결정 12-25)
 function laserHow(){ $('lzGo').hidden = laser.on; $('dLaser').showModal(); }
 $('lzHow').onclick = laserHow; $('lzNo').onclick = () => $('dLaser').close();
-$('lzGo').onclick = () => { $('dLaser').close(); if(!laser.known){ laser.known = true; write([['work', 'lzknown', 1]]); } laserConnect(false); };
+$('lzGo').onclick = () => { $('dLaser').close(); laserConnect(false); };
 $('lzBtn').onclick = $('wzBtn').onclick = () => laserConnect(false);
 $('hzBtn').onclick = () => laserConnect(false); $('hzAll').onclick = () => laserConnect(true);
 $('lzAll').onclick = () => laserConnect(true);
@@ -2116,7 +2115,7 @@ function fromOld({name, space, code, ...i}){
   return {...i, value: i.value == null ? null : Math.round(i.value), adj: typeof i.adj === 'number' ? (i.adj ? (i.adj > 0 ? '+' : '') + i.adj : '') : i.adj || '', memo: [name, i.memo].filter(Boolean).join(' · ')};
 }
 (async () => {
-  await openDb(); setSize(await get('work', 'size') ?? 1); calcOn = !!(await get('work', 'calc')); seats = await get('work', 'seats') || {}; kbs = await get('work', 'kbs') || {}; laser.log = await get('work', 'lzlog') || []; laser.known = !!(await get('work', 'lzknown')); $('calc').checked = calcOn; { const t = await get('work', 'style'); if(t) style = {dim: {...style.dim, ...t.dim}, note: {...style.note, ...t.note}}; }
+  await openDb(); setSize(await get('work', 'size') ?? 1); calcOn = !!(await get('work', 'calc')); seats = await get('work', 'seats') || {}; kbs = await get('work', 'kbs') || {}; laser.log = await get('work', 'lzlog') || []; $('calc').checked = calcOn; { const t = await get('work', 'style'); if(t) style = {dim: {...style.dim, ...t.dim}, note: {...style.note, ...t.note}}; }
   const [b, d] = [await get('work', 'photo'), await get('work', 'data')];
   if(b && d){ // 현장 목록이 없던 버전에서 하던 작업을 현장 하나로 옮긴다
     const t = Date.now(), s = uid(), p = uid();
