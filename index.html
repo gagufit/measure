@@ -2106,7 +2106,7 @@ $('shareSave').onclick = async () => {
   const fs = shareFiles; for(const f of fs){ if(!await download(f, f.name)) return; await new Promise(r => setTimeout(r, 400)); }
   shared = kept = true; $('shareP').textContent = `사진 ${fs.length}장 저장을 시작했습니다. 다운로드 폴더를 확인하세요.`;
 };
-$('shareNo').onclick = () => $('dShare').close();
+$('shareNo').onclick = () => SHUT.dShare(); // 배경을 누를 때처럼 남은 사진이 있으면 묻는다(12-25)
 $('dShare').addEventListener('close', () => { shareNo++; shareFiles = []; $('shareBtns').replaceChildren(); if(shared && (picking || homePick)) history.back(); shared = false; }); // 보냈으면 고르기도 끝낸다
 
 // 예전 버전의 치수 이름은 메모로 옮기고, 소수 값은 반올림한다
