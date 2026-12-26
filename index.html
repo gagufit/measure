@@ -12,7 +12,8 @@ if(!window.claude && window.top === window){ const m = document.createElement('m
 <meta name="theme-color" content="#121211" media="(prefers-color-scheme:dark)">
 <meta name="referrer" content="no-referrer">
 <meta name="format-detection" content="telephone=no">
-<title>사진 실측</title>
+<title>JULJARO 사진 실측</title>
+<meta name="apple-mobile-web-app-title" content="JULJARO">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="robots" content="noindex">
@@ -54,6 +55,9 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #siteBack{color:var(--mute);font-weight:500;padding-right:12px;min-height:24px;border-right:1px solid var(--line)}
 #siteBack::before{content:"";position:absolute;left:0;top:env(safe-area-inset-top);width:112px;height:60px}
 #site.picking .head h1,#site.arranging .head h1{padding-left:16px}
+#homeTop{flex:1;min-width:0;padding:8px 0}
+#brand{font-size:15px;font-weight:600;line-height:20px}
+#brand small{margin-left:2px;font-size:13px;font-weight:400;color:var(--mute)}
 .head .txt{min-height:44px;padding:0 12px;color:var(--mute);font-size:15px;font-weight:600}
 .scroll{flex:1;overflow-y:auto;min-height:0;padding:0 16px 24px}
 .scroll>*{max-width:720px;margin-inline:auto}
@@ -353,7 +357,7 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 <body>
 
 <main id="home" hidden>
-  <div class="head"><h1 id="homeName">실측 현장</h1><button class="txt" id="homeOff" hidden>취소</button></div>
+  <div class="head"><div id="homeTop"><p id="brand">JULJARO <small>사진 실측</small></p><h1 id="homeName">실측 현장</h1></div><button class="txt" id="homeOff" hidden>취소</button></div>
   <div id="findRow" hidden><input type="search" id="siteFind" maxlength="30" autocomplete="off" enterkeyhint="search" aria-label="현장 이름 검색" placeholder="현장 이름 검색"><button id="findX" aria-label="검색 지우기" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   <div class="scroll">
     <p id="siteTip" role="status" hidden></p>
@@ -382,7 +386,7 @@ dialog h2{font-size:18px;font-weight:600;line-height:1.35}
 </main>
 <script>
 /* 의견 보내기·후원하기: 링크를 넣으면 보이고, 비어 있으면 숨어요 */
-const TALK={tool:'실측 도구',form:'',entry:'',donate:''};
+const TALK={tool:'실측 도구',form:'https://docs.google.com/forms/d/e/1FAIpQLSfO24i4V3mLOrHLY1XRxP0epjoa-rGcCzCA7kmtytgdpEZ9yw/viewform',entry:'',donate:''};
 (()=>{const g=i=>document.getElementById(i),f=g('talk-fb'),d=g('talk-dn');
   if(TALK.form){f.href=TALK.form+(TALK.entry?(TALK.form.includes('?')?'&':'?')+'usp=pp_url&entry.'+TALK.entry+'='+encodeURIComponent(TALK.tool):'');f.hidden=false}
   if(TALK.donate){d.href=TALK.donate;d.hidden=false}
