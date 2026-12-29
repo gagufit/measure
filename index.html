@@ -78,6 +78,10 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 #arrTip{padding-top:16px}
 .grid{position:relative;list-style:none;margin:0 auto;padding:12px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(156px,1fr));gap:12px}
 .grid li{background:var(--surf);border-radius:14px;box-shadow:0 0 0 1px var(--line)}
+.grid li{position:relative}
+.grid .bin{position:absolute;z-index:1;top:0;right:0;width:52px;height:52px;padding:0;display:grid;place-items:center;color:#fff}
+.grid .bin svg{box-sizing:content-box;width:20px;height:20px;padding:8px;border-radius:50%;background:rgba(10,10,11,.62)}
+.picking .grid .bin,.arranging .grid .bin{display:none}
 .grid .card{width:100%;text-align:left;display:block;position:relative;padding:6px 6px 10px;border-radius:14px}
 .grid .pic{width:100%;aspect-ratio:4/3;object-fit:contain;margin-bottom:8px;background:var(--frame);border-radius:9px}
 .grid b{display:block;padding:0 6px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -248,6 +252,9 @@ button{transition:background-color .14s cubic-bezier(.22,1,.36,1),transform .14s
 .names>div{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;padding:8px;border-radius:var(--r);background:var(--soft);scroll-margin:8px}
 .names>div button{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 14px;font-size:16px;text-align:left}
 .names>div small{flex:none}
+.names form{display:flex;gap:6px}
+.names form input{flex:1;width:0;min-width:0;padding:8px 14px}
+.names form button{flex:none;justify-content:center}
 .names>div small.got{color:var(--mute);font-variant-numeric:tabular-nums}
 .names button[aria-pressed=true]{background:var(--tape);color:var(--ont);box-shadow:none}
 .names button[aria-pressed=true] small{color:inherit}
@@ -930,7 +937,7 @@ function hint(msg){ clearTimeout(hintT); $('hint').firstElementChild.textContent
 function baseHint(){
   if(styling || $('dDim').open || $('dNote').open) return hint(''); // 치수·메모 창이 떠 있는 동안은 사진 위 안내를 띄우지 않는다
   const it = items.find(i => i.id === sel);
-  if(it) return hint((it.need ? nameOf(it) + ': ' : '') + (it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '끝을 끌면 길이를 바꾸고, 숫자를 끌면 옮깁니다. 다른 곳을 누르면 끝납니다'));
+  if(it) return hint((it.need || it.at ? nameOf(it) + ': ' : '') + (it.type === 'note' ? '한 번 더 누르면 고치고, 끌면 옮깁니다' : it.value == null ? (laser.on ? '줄자로 재거나, 선을 한 번 더 누르면 값을 적습니다' : '선을 한 번 더 누르면 값을 적습니다') : '끝을 끌면 길이를 바꾸고, 숫자를 끌면 옮깁니다. 다른 곳을 누르면 끝납니다'));
   if(mode === 'note') return hint('메모를 넣을 곳을 누르세요');
   if(want) return hint(`'${needName(want)}'의 한쪽 끝에서 다른 쪽 끝까지 끄세요`);
   hint(dims().length ? '' : '잰 곳의 한쪽 끝에서 다른 쪽 끝까지 손가락으로 끄세요');
@@ -1214,7 +1221,7 @@ $('val').addEventListener('input', () => { autoSign(); calcNote(); });
 function dimNow(){ // 치수 창에 적힌 대로 만든 치수
   const r = readVal();
   const it = {...editing, ...r, memo: $('memo').value.trim(), measuredAt: r.value == null ? null : (editing.value === r.value && editing.measuredAt) || new Date().toISOString()};
-  const pickd = $('vneed').value; return !$('vneed').hidden && pickd !== optKey(it.need, it.as) ? named(it, ...pickd.split('|')) : it;
+  const pickd = $('vneed').value; return pickd === nameVal(it) ? it : pickd[0] === '~' ? {...named(it), at: pickd.slice(1)} : named(it, ...pickd.split('|'));
 }
 $('stepVal').onsubmit = e => { e.preventDefault(); saveDim(dimNow()); shut($('dDim')); };
 // 치수 창이 떠 있을 때 뒤의 다른 치수를 누르면: 고친 것이 있으면 저장하고, 창만 그 치수로 바꾼다. 자판은 올리지 않는다(사용자 결정 12-22)
@@ -1230,6 +1237,7 @@ function passOn(e){ // 사진 밖의 단추나 칸(위쪽 막대, 방 이름 칸
 }
 // 다른 창도 배경을 누르면 저장하고 닫는다(사용자 요청 12-23). 고른 것이 바로 저장되는 창은 닫기만 하고, 지울지 묻는 창은 지우지 않고 닫는다
 const SHUT = {
+  dName: () => { putTyped(); $('dName').close(); },
   dNote: e => { const t = $('noteTxt').value.trim(); if(t && (isNew || t !== items.find(i => i.id === editing?.id)?.text)) commit({...editing, text: t}); shut($('dNote')); passOn(e); },
   dSite: () => { $('siteTxt').value.trim() ? $('siteForm').requestSubmit() : $('dSite').close(); },
   dShare: () => { const no = () => $('dShare').close(); !kept && $('shareBtns').querySelector('[data-send="1"],[data-send="0"]') ? askDel('남은 사진이 있어요. 닫을까요?', '아직 보내지 않은 사진이 있습니다.', '닫기', no) : no(); } // 아직 안 보낸 묶음이 있을 때만 묻는다(사용자 결정 12-24)
@@ -1241,7 +1249,7 @@ $('dDim').addEventListener('click', e => {
   if(hit?.it.id === editing.id) return; // 지금 고치는 치수를 누르면 그대로 둔다
   if(hit?.it.type !== 'dim' && kbOnly()) return;
   const next = dimNow(), same = k => JSON.stringify(next[k] ?? null) === JSON.stringify(editing[k] ?? null);
-  if(!['value', 'adj', 'memo', 'need', 'as', 'calc'].every(same)) saveDim(next);
+  if(!['value', 'adj', 'memo', 'need', 'as', 'at', 'calc'].every(same)) saveDim(next);
   if(hit?.it.type !== 'dim'){ // 치수가 없는 배경을 누르면 저장하고 창을 닫는다(사용자 결정 12-22)
     shut(d); if(!inCv) passOn(e);
     return;
@@ -1278,6 +1286,7 @@ if(window.visualViewport || vk){
       else if(d.classList.contains('ask')){ d.style.top = top + 'px'; d.style.bottom = gap + 'px'; } // 가운데 창은 자판 위 남은 자리의 가운데에 둔다
       else d.style.bottom = gap + 'px';
     }
+    if(document.activeElement?.id === 'nameTxt') document.activeElement.scrollIntoView({block: 'nearest'});
     if(lifted?.d.open) relift(); clearTimeout(kbT); kbT = setTimeout(learn, 350);
   };
   if(window.visualViewport){ visualViewport.addEventListener('resize', f); visualViewport.addEventListener('scroll', f); }
@@ -1428,16 +1437,17 @@ const baseList = plan => plan.kind === 'other' && plan.name ? SPOT('other', plan
 const kindList = plan => [...baseList(plan), ...(plan.island && famOf(plan) === 'kitchen' ? ISLAND : [])];
 // 넷째 칸의 v는 둘 중 한 가지로 재는 것(왼쪽 벽에서 또는 오른쪽 벽에서). 고른 쪽은 치수의 as에 적는다. opt는 안 재도 남은 치수로 세지 않는다
 const SIDE = (c, n, o) => [`${c}_from_wall`, `가까운 벽에서 ${n}까지`, 'w', {...o, v: [[`${c}_from_left`, `왼쪽 벽에서 ${n}까지`], [`${c}_from_right`, `오른쪽 벽에서 ${n}까지`]]}];
+const REAR = (c, n) => [`${c}_from_back`, `뒤쪽 벽에서 ${n}까지`, 'd', {opt: 1, low: 1}]; // 옆벽에 있거나 벽에서 떨어져 있을 때(사용자 요청 12-29). low: 재기 전에는 '재야 할 치수' 목록에 넣지 않는다
 const FLOOR = (c, n) => [`${c}_from_floor`, `바닥에서 ${n}까지`, 'h'], BACK = (c, n) => [...FLOOR(c, n), {v: [[`${c}_from_floor`, `바닥에서 ${n}까지`], [`${c}_from_back`, `뒤쪽 벽에서 ${n}까지`]]}];
 const EXTRAS = {
   window: ['창문', [['window_w','창문 폭','w'], ['window_h','창문 높이','h'], FLOOR('window', '창문'), SIDE('window', '창문')]],
   water: ['수도', [SIDE('water', '수도'), BACK('water', '수도')]],
   drain: ['배수구', [SIDE('drain', '배수구'), BACK('drain', '배수구')]],
-  manifold: ['분배기', [['manifold_w','분배기 폭','w'], ['manifold_h','분배기 높이','h'], SIDE('manifold', '분배기'), FLOOR('manifold', '분배기')]],
-  gas: ['가스 배관', [SIDE('gas', '가스 배관'), FLOOR('gas', '가스 배관')]],
+  manifold: ['분배기', [['manifold_w','분배기 폭','w'], ['manifold_h','분배기 높이','h'], SIDE('manifold', '분배기'), FLOOR('manifold', '분배기'), REAR('manifold', '분배기')]],
+  gas: ['가스 배관', [SIDE('gas', '가스 배관'), FLOOR('gas', '가스 배관'), REAR('gas', '가스 배관')]],
   vent: ['후드 배기구', [SIDE('vent', '후드 배기구', {opt: 1}), ['vent_from_back','뒤쪽 벽에서 후드 배기구까지','d', {opt: 1}], [...FLOOR('vent', '후드 배기구'), {opt: 1}], ['vent_from_ceiling','천장에서 후드 배기구까지','h', {opt: 1}]]], // 배기구가 나온 자리에 따라 잴 것이 달라서 필요한 것만 적는다(사용자 결정 12-23)
-  outlet: ['콘센트', [SIDE('outlet', '콘센트'), FLOOR('outlet', '콘센트')]],
-  panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], SIDE('panel', '분전함'), FLOOR('panel', '분전함')]],
+  outlet: ['콘센트', [SIDE('outlet', '콘센트'), FLOOR('outlet', '콘센트'), REAR('outlet', '콘센트')]],
+  panel: ['분전함', [['panel_w','분전함 폭','w'], ['panel_h','분전함 높이','h'], SIDE('panel', '분전함'), FLOOR('panel', '분전함'), REAR('panel', '분전함')]],
   column: ['기둥', [['column_w','기둥 폭','w'], ['column_d','기둥 깊이','d'], SIDE('column', '기둥')]],
   beam: ['단내림', [FLOOR('beam', '단내림'), ['beam_d','단내림 깊이','d'], SIDE('beam', '단내림', {opt: 1}), ['beam_w','단내림 폭','w', {opt: 1}]]], // 예전 이름은 보. 단내림이 벽 전체를 지나면 위치와 폭은 적지 않는다
   door: ['문', [SIDE('door', '문')]],
@@ -1452,7 +1462,7 @@ const countOf = (plan, k) => plan?.extra?.filter(x => x === k).length || 0;
 const GROUP = new Map(Object.entries(EXTRAS).flatMap(([k, [, list]]) => list.map(n => [n[0], k])));
 
 function tagOf(it, plan){ // 사진 위 숫자에 쓰는 설비 이름. '분배기 폭', 2개 이상이면 '창문 1 폭'(사용자 결정 12-23). 벽 폭이나 천장 높이 같은 기본 치수는 숫자만 쓴다
-  const [b, , no] = splitCode(it.need), k = GROUP.get(b); if(!k) return ''; const n = numbered(NEED.get(b), EXTRAS[k][0], no || 1, !!no || countOf(plan, k) > 1);
+  if(it.at) return it.at; const [b, , no] = splitCode(it.need), k = GROUP.get(b); if(!k) return ''; const n = numbered(NEED.get(b), EXTRAS[k][0], no || 1, !!no || countOf(plan, k) > 1);
   return n[3]?.v?.find(v => splitCode(v[0])[0] === it.as)?.[1] || n[1];
 }
 const splitCode = c => { const [, b, no] = /^(.*?)(?:_(\d+))?$/.exec(c || ''); return [b, no ? '_' + no : '', no || '']; };
@@ -1461,7 +1471,7 @@ function slotOf(c){ // 치수에 붙은 코드로 필수 치수를 찾는다. �
   const on = needList(planNow()).find(x => x[0] === c); if(on) return on; const [b, , no] = splitCode(c), n = NEED.get(b); return n ? numbered(n, EXTRAS[GROUP.get(b)]?.[0] || '', no || 1, !!no) : [c, OLD[b] || c];
 }
 const needName = (c, as) => { if(!c) return ''; const s = slotOf(c); return s[3]?.v?.find(v => v[0] === as)?.[1] || s[1]; };
-const nameOf = it => needName(it.need, it.as), codeOf = it => it.need ? (it.as ? it.as + splitCode(it.need)[1] : it.need) : ''; // codeOf: 치수표에 적는 공통 코드
+const nameOf = it => it.at || needName(it.need, it.as), codeOf = it => it.need ? (it.as ? it.as + splitCode(it.need)[1] : it.need) : ''; // codeOf: 치수표에 적는 공통 코드
 // 공통 이름으로 바꾸기 전에 적은 치수
 const OLD = {front_wall_w: '정면 벽 폭', side_wall_w: '옆벽 폭', left_wall_w: '왼쪽 벽 폭', right_wall_w: '오른쪽 벽 폭', space_w_top: '폭 위', space_w_bottom: '폭 아래', space_h_l: '높이 왼쪽', space_h_r: '높이 오른쪽', space_d: '깊이', beam_h: '바닥에서 단내림까지', fridge_w: '냉장고 자리 폭', fridge_h: '냉장고 자리 높이'};
 function renew(x){ // 예전 코드를 새 코드로 읽는다. 신발장(shoe)은 현관장(entry)으로 바꾸고, 어느 벽인지 알 수 없는 것은 그대로 둔다
@@ -1502,7 +1512,7 @@ function joinRoom(){ // 방 이름을 다 적으면 그 방에서 정해 둔 것
 // 아직 선도 긋지 않은 치수만 다음 차례로 본다
 const needOpen = () => { const its = roomItems(), w = wallOf(room), isl = /아일랜드$/.test(room.trim()); return needLeft(planNow(), its).filter(([c]) => !its.some(i => i.need === c) && !(w && c.startsWith('wall_w_') && c !== 'wall_w_' + w) && !(isl && /^(?:wall_|ceiling_)/.test(c))); }; // 'A벽' 사진에서는 다른 벽의 폭을, 아일랜드 사진에서는 벽과 천장을 권하지 않는다
 function named(it, c, as){ // 치수에 이름을 붙인다. 왼쪽 벽인지 오른쪽 벽인지, 바닥인지 뒤쪽 벽인지는 선의 자리와 방향으로 먼저 정해 두고 사람이 바꿀 수 있다
-  const {need, needAuto, as: was, ...o} = it; if(!c) return o; const v = NEED.get(splitCode(c)[0])?.[3]?.v;
+  const {need, needAuto, as: was, at, ...o} = it; if(!c) return o; const v = NEED.get(splitCode(c)[0])?.[3]?.v;
   return {...o, need: c, ...(v ? {as: as || v[v[0][0].endsWith('_left') ? (it.ax + it.bx < 1 ? 0 : 1) : lineDir(it) === 'h' ? 0 : 1][0]} : {})};
 }
 /* 왼쪽·오른쪽(위·아래)이 짝인 치수는 선이 사진의 어느 쪽에 있는지로 고른다. 이미 잰 쪽에 또 그은 선은 반대쪽으로 넘겨짚지 않고 이름을 비워 둔다(12-23, 안 잰 쪽이 반대로 나오던 문제) */
@@ -1551,7 +1561,7 @@ function giveNeeds(map, auto){ // map: 치수 id → 코드 또는 [코드, 어�
 }
 function autoNeed(){
   const plan = planNow(), base = KINDS[plan?.kind] && baseList(plan); if(!base) return; // 아일랜드는 자동으로 맞추지 않는다
-  const have = new Set(roomItems().map(i => i.need)), free = freeDims(), map = new Map(), big = (a, b) => b.value - a.value, midX = i => (i.ax + i.bx) / 2, wall = new Map([[room, items], ...sameRoom(sibs, room).map(x => [x.room, x.items])].flatMap(([r, l]) => l.map(i => [i.id, wallOf(r)]))), inRow = i => (wall.get(i.id) || '').charCodeAt(0) * 2 + midX(i) || midX(i), midY = i => (i.ay + i.by) / 2;
+  const have = new Set(roomItems().map(i => i.need)), free = freeDims().filter(i => !i.at), map = new Map(), big = (a, b) => b.value - a.value, midX = i => (i.ax + i.bx) / 2, wall = new Map([[room, items], ...sameRoom(sibs, room).map(x => [x.room, x.items])].flatMap(([r, l]) => l.map(i => [i.id, wallOf(r)]))), inRow = i => (wall.get(i.id) || '').charCodeAt(0) * 2 + midX(i) || midX(i), midY = i => (i.ay + i.by) / 2;
   const fill = (type, dir, where, order = where) => { // 큰 값부터 고르고, 둘째는 첫째와 비슷할 때(80% 이상)만 쓴다. 그다음 사진에서의 위치로 왼쪽·오른쪽, 위·아래를 나눈다
     const codes = base.filter(n => n[2] === type), open = codes.filter(n => !have.has(n[0])); if(!open.length) return;
     const l = free.filter(i => !map.has(i.id) && lineDir(i) === dir).sort(big), top = l.filter(i => i.value >= l[0].value * .8).filter((i, k, a) => type !== 'h' || !k || !items.includes(i) || !items.includes(a[0]) || Math.abs(midX(i) - midX(a[0])) > .2).slice(0, open.length); // 한 사진에서 바짝 붙은 두 높이는 왼쪽과 오른쪽으로 보지 않는다
@@ -1586,7 +1596,7 @@ function fillNeed(){
 }
 function fillRows(){ // 재야 할 치수 목록. 개수를 적을 때는 이 부분만 다시 그린다
   const plan = planNow() || {kind: '', extra: []}, its = roomItems(), free = freeDims(), btn = needBtn;
-  const rows = needList(plan).map(([c, n, d, o]) => ({done: its.some(i => i.need === c && i.value != null), els: needRow(c, n, d, o, its, free, btn)}));
+  const rows = needList(plan).filter(([c, , , o]) => !o?.low || its.some(i => i.need === c)).map(([c, n, d, o]) => ({done: its.some(i => i.need === c && i.value != null), els: needRow(c, n, d, o, its, free, btn)}));
   const done = rows.filter(r => r.done), open = doneOpen || done.some(r => r.els.length > 1); // 다 잰 것은 접어 둔다(사용자 결정 12-22). 값을 고르는 중이면 펼친다
   const tog = document.createElement('button'); tog.type = 'button'; tog.className = 'needrow donetog'; tog.dataset.key = 'r_done'; tog.setAttribute('aria-expanded', open);
   const tb = document.createElement('b'), ts = document.createElement('span'); tb.textContent = `다 잰 치수 ${done.length}개`; ts.textContent = open ? '접기 ▴' : '펼치기 ▾'; tog.append(tb, ts);
@@ -1608,7 +1618,7 @@ function needRow(c, n, d, o, its, free, btn){ // 재야 할 치수 한 줄과, �
     const box = document.createElement('div'), dir = d === 'x' ? 'd' : d, name = {w: '가로', h: '세로', d: '비스듬히'}; box.className = 'fit';
     const chip = (text, on, fn) => { const k = btn(text, on, fn, 'f_' + text); box.append(k); return k; }, pickIt = i => { fitAt = null; const map = new Map(); if(it) map.set(it.id, null); if(i) map.set(i.id, c); giveNeeds(map, false); if(i && o?.v) fitAt = c; };
     if(it) chip(`${name[lineDir(it)]} ${label(it)}`, true, () => pickIt(it));
-    for(const i of [...free].sort((a, b) => (lineDir(b) === dir) - (lineDir(a) === dir))) chip([`${name[lineDir(i)]} ${label(i)}`, i.memo].filter(Boolean).join(' · '), false, () => pickIt(i));
+    for(const i of [...free].sort((a, b) => (lineDir(b) === dir) - (lineDir(a) === dir))) chip([`${name[lineDir(i)]} ${label(i)}`, i.at, i.memo].filter(Boolean).join(' · '), false, () => pickIt(i));
     if(it) chip('아직 안 잼', false, () => pickIt(null)); else { const k = chip('지금 재기', false, () => {}); k.onclick = measure; }
     if(!it || !o?.v) return [b, box];
     const side = document.createElement('div'); side.className = 'fit side'; side.append(...o.v.map(([k, t]) => btn(t.slice(0, t.indexOf('에서') + 2), it.as === k, () => giveNeeds(new Map([[it.id, [c, k]]]), false), 's_' + k))); // 어느 벽에서 쟀는지 고른다
@@ -1659,31 +1669,46 @@ const optKey = (c, as) => (c || '') + (c && as ? '|' + as : '');
 /* 값 적는 창의 항목(사용자 요청 12-23). 목록이 길어서 벽·천장, 수도, 후드 배기구 같은 묶음을 먼저 고르고, 고른 묶음의 치수만 펼친다.
    가구를 고른 방이면 그 방에서 재야 할 것이 먼저 나오고, 설비는 언제든 고를 수 있다 */
 let nameOpen = ''; // 펼친 묶음
-function nameSets(){ // [묶음 이름, [값, 이름, 코드, 꼭 재야 하는지]들]
+function nameSets(){ // [묶음 이름, [값, 이름, 코드, 꼭 재야 하는지]들, 설비 이름(벽·천장은 '')]
   const plan = planNow(), on = !!KINDS[plan?.kind], flat = (l, must) => l.flatMap(([c, n, , o]) => (o?.v || [[c, n]]).map(([k, t]) => [o?.v ? optKey(c, k) : c, t, c, must && !o?.opt]));
-  const sets = !on ? [] : [[shapeOf(plan) ? '벽·천장' : '자리 크기', flat(baseList(plan), true)], ...(plan.island && famOf(plan) === 'kitchen' ? [['아일랜드', flat(ISLAND, true)]] : [])];
-  const have = k => on ? countOf(plan, k) : 0, add = (k, i, m) => sets.push([EXTRAS[k][0] + (m > 1 ? i : ''), flat(EXTRAS[k][1].map(n => numbered(n, EXTRAS[k][0], i, m > 1)), have(k) > 0)]);
+  const sets = !on ? [] : [[shapeOf(plan) ? '벽·천장' : '자리 크기', flat(baseList(plan), true), ''], ...(plan.island && famOf(plan) === 'kitchen' ? [['아일랜드', flat(ISLAND, true), '아일랜드']] : [])];
+  const have = k => on ? countOf(plan, k) : 0, add = (k, i, m) => sets.push([EXTRAS[k][0] + (m > 1 ? i : ''), flat(EXTRAS[k][1].map(n => numbered(n, EXTRAS[k][0], i, m > 1)), have(k) > 0), EXTRAS[k][0]]);
   for(const k of [...FIX.filter(have), ...FIX.filter(k => !have(k))]) for(let i = 1, m = have(k) || 1; i <= m; i++) add(k, i, m);
   return sets;
 }
-function fillNames(it){ setName(optKey(it.need, it.as), it.need ? nameOf(it) : ''); }
+/* 설비 이름만 적거나 위치를 직접 적은 것(사용자 요청 12-29)은 값이 '~분배기', '~분배기 밸브까지'처럼 ~로 시작한다 */
+const nameVal = it => it.at ? '~' + it.at : optKey(it.need, it.as);
+let nameHeld = false, typed = null; // nameHeld: 사람이 정한 이름이라 묶음만 눌러서는 바꾸지 않는다, typed: 직접 적는 칸에 새로 적은 글과 그 묶음 {set, text, was}(건드리지 않았으면 null)
+const setOf = v => { const l = nameSets(), t = v.slice(1), hit = f => l.filter(f).sort((a, b) => b[0].length - a[0].length)[0]; return !v ? null : v[0] !== '~' ? l.find(x => x[1].some(y => y[0] === v)) : hit(x => t.includes(x[0])) || hit(x => x[2] && t.includes(x[2])) || l.find(x => !x[2]); };
+function putTyped(){ // 직접 적은 위치를 넣는다. 설비 이름이 없으면 앞에 붙인다: '밸브까지' → '분배기 밸브까지'
+  if(!typed) return; const {set, text, was} = typed, t = text.trim().replace(/\s+/g, ' '), x = nameSets().find(x => x[0] === set); typed = null; if(!x) return; const [name, , base] = x;
+  if(!t){ if(was){ base ? setName('~' + name, name) : setName('', ''); nameHeld = true; } return; } // 적어 둔 글을 지웠으면 설비 이름만 남긴다
+  const u = Object.values(EXTRAS).map(e => e[0]).filter(n => n !== base && n.includes(base)).reduce((a, n) => a.replaceAll(n, '-'.repeat(n.length)), t), i = base ? u.indexOf(base) : 0, end = i + base.length; // '창문'에 든 '문'은 문으로 보지 않는다
+  const s = !base || i >= 0 && (name === base || /^\s*\d/.test(t.slice(end))) ? t : i >= 0 ? t.slice(0, i) + name + t.slice(end) : `${name} ${t}`; setName('~' + s, s); nameHeld = true; // 번호까지 적었으면 그대로 둔다
+}
+function fillNames(it){ setName(nameVal(it), it.need || it.at ? nameOf(it) : ''); nameHeld = !isNew && !!(it.at || it.need && (!it.needAuto || it.value != null)); } // 저절로 붙은 이름도 값을 적은 뒤에는 정해진 이름으로 본다
 function setName(v, text){ $('vneed').value = v; $('bName').textContent = text || '어디를 쟀는지 고르기'; $('bName').setAttribute('aria-label', text ? `잰 곳: ${text}. 눌러서 바꾸기` : '어디를 쟀는지 고르기'); }
 function drawNames(){
   const now = $('vneed').value, its = roomItems().filter(i => i.id !== editing?.id && i.value != null), out = [], add = (box, text, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.onclick = fn; box.push(b); return b; };
-  const small = (b, t, c = '') => { const s = document.createElement('small'); s.textContent = t; s.className = c; b.append(s); }, pickIt = (v, t) => { setName(v, t); $('dName').close(); };
+  const small = (b, t, c = '') => { const s = document.createElement('small'); s.textContent = t; s.className = c; b.append(s); }, pickIt = (v, t) => { typed = null; setName(v, t); nameHeld = !!v; $('dName').close(); }, mine = setOf(now)?.[0];
   add(out, '고르지 않음', () => pickIt('', '')).setAttribute('aria-pressed', !now);
-  for(const [name, list] of nameSets()){
+  for(const [name, list, base] of nameSets()){
     const on = nameOpen === name, left = new Set(list.filter(x => x[3] && !its.some(i => i.need === x[2])).map(x => x[2])).size;
-    const b = add(out, name, () => { nameOpen = on ? '' : name; drawNames(); const x = [...$('names').children].find(e => e.dataset.name === name); x?.focus({preventScroll: true}); (x?.nextElementSibling?.matches('div') ? x.nextElementSibling : x)?.scrollIntoView({block: 'nearest'}); });
-    b.dataset.name = name; b.setAttribute('aria-expanded', on); if(list.some(x => x[0] === now)) b.setAttribute('aria-pressed', true); if(left) small(b, `안 잼 ${left}`);
+    const b = add(out, name, () => { putTyped(); nameOpen = on ? '' : name; if(!on && base && !nameHeld) setName('~' + name, name); drawNames(); const x = [...$('names').children].find(e => e.dataset.name === name); x?.focus({preventScroll: true}); (x?.nextElementSibling?.matches('div') ? x.nextElementSibling : x)?.scrollIntoView({block: 'nearest'}); });
+    b.dataset.name = name; b.setAttribute('aria-expanded', on); if(mine === name) b.setAttribute('aria-pressed', true); if(left) small(b, `안 잼 ${left}`);
     if(!on) continue; const box = document.createElement('div'), rows = []; box.setAttribute('role', 'group'); box.setAttribute('aria-label', name); // 펼친 묶음
+    if(base) add(rows, `${name}만 적기`, () => pickIt('~' + name, name)).setAttribute('aria-pressed', now === '~' + name);
     for(const [v, t, c, must] of list){ const r = add(rows, t, () => pickIt(v, t)), got = its.find(i => i.need === c && (!i.as || optKey(c, i.as) === v)); r.setAttribute('aria-pressed', v === now); got ? small(r, label(got), 'got') : must && left && !its.some(i => i.need === c) && small(r, '안 잼'); }
+    const was = [...new Set(its.map(i => i.at).filter(t => t && t !== name && '~' + t !== now && setOf('~' + t)?.[0] === name))]; for(const t of was) add(rows, t, () => pickIt('~' + t, t)).setAttribute('aria-pressed', false); // 이 방에서 직접 적었던 위치
+    const f = document.createElement('form'), i = document.createElement('input'), k = document.createElement('button'), old = mine === name && now[0] === '~' && now !== '~' + name ? now.slice(1) : '', keep = () => { typed = {set: name, text: i.value, was: !!old}; }; Object.assign(i, {type: 'text', id: 'nameTxt', maxLength: 30, autocomplete: 'off', enterKeyHint: 'done', placeholder: '직접 적기 (예: 뒷벽에서 앞면까지)', value: old});
+    i.setAttribute('aria-label', `${name} 위치 직접 적기`); i.oninput = keep; k.textContent = '넣기'; f.append(i, k); f.onsubmit = e => { e.preventDefault(); if(!i.value.trim() && !old){ i.focus(); return; } keep(); putTyped(); $('dName').close(); }; rows.splice(base ? 1 : 0, 0, f); // 휴대폰에서 굴리지 않아도 보이게 위에 둔다
     box.append(...rows); out.push(box);
   }
   $('names').replaceChildren(...out);
 }
-$('bName').onclick = () => { const v = $('vneed').value; nameOpen = nameSets().find(x => x[1].some(y => y[0] === v))?.[0] || ''; drawNames(); $('dName').showModal(); $('names').querySelector('div')?.scrollIntoView({block: 'nearest'}); };
-$('nameOff').onclick = () => $('dName').close();
+$('bName').onclick = () => { const v = $('vneed').value; typed = null; nameOpen = setOf(v)?.[0] || ''; drawNames(); $('dName').showModal(); $('names').querySelector('div')?.scrollIntoView({block: 'nearest'}); };
+$('nameOff').onclick = () => { putTyped(); $('dName').close(); };
+$('dName').addEventListener('close', () => { if($('dDim').open) putTyped(); else typed = null; }); // 휴대폰의 뒤로 가기로 닫아도 적던 글을 넣는다
 
 /* ── 치수표 ── */
 function rowOf(no, text, it){
@@ -1869,9 +1894,10 @@ async function openSite(s, n){
   const pics = shots.map(x => picture(x.thumb));
   $('shotGrid').replaceChildren(...shots.map((x, k) => card(pics[k], x.room.trim() || '방 이름 없음', `치수 ${x.items.filter(i => i.type === 'dim').length}개`, () => picking ? togglePick(x.id) : arranging ? null : go(`#/${s.id}/${x.id}`))));
   [...$('shotGrid').children].forEach((li, k) => { const b = li.firstElementChild, t = document.createElement('span'); b.classList.add('card'); t.className = 'tick'; t.innerHTML = TICK; li.dataset.id = b.dataset.id = shots[k].id; b.append(t); li.append(moveBtns(li));
+    const d = document.createElement('button'); d.className = 'bin'; d.innerHTML = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>'; d.onclick = () => askShotDel(shots[k].id); li.append(d);
     const x = shots[k], mates = sameRoom(shots, x.room), plan = planIn(shots, x), left = needLeft(plan, mates.length ? mates.flatMap(y => y.items) : x.items).length;
     if(needList(plan).length){ const m = document.createElement(left ? 'em' : 'span'); m.textContent = left ? ` · ${left}곳 남음` : ' · 다 잼'; b.querySelector('small').append(m); } });
-  arranging = false; setPicking(null);
+  numBins(); arranging = false; setPicking(null);
   $('siteEmpty').hidden = shots.length > 0; $('bShare').disabled = !shots.length;
   const y = scrolled.id === s.id ? scrolled.y : 0; show('site'); $('siteScroll').scrollTop = y;
   for(const [k, x] of shots.entries()) if(!x.thumb){ // 새로 넣었거나 고친 사진만 작은 사진을 다시 만든다
@@ -1888,6 +1914,15 @@ async function warmJpg(shots, n){ // 공유를 누르기 전에 큰 사진을 �
 $('shotDel').onclick = () => askDel('이 사진을 지울까요?', `사진과 적은 치수 ${dims().length}개, 메모 ${notes().length}개가 지워지고 되살릴 수 없습니다.`, '사진 지우기', async () => {
   const {id} = shot, up = '#/' + site.id; clearTimeout(keepT); keepT = 0; await allSaved(); if(await write([['shots', id], ['photos', id], ['photos', 'jpg_' + id]])){ img = shot = last = null; upTo(up); }
 });
+async function askShotDel(id){ // 사진 목록의 휴지통. 만들고 있던 보낼 사진이 지운 뒤에 다시 저장되지 않게 기다렸다가 지운다
+  const n = turnNo, x = await get('shots', id); if(!x || n !== turnNo || $('dAsk').open) return;
+  const no = [...$('shotGrid').children].findIndex(li => li.dataset.id === id) + 1; if(!no) return; // 끌어서 옮긴 뒤의 지금 자리
+  const {items: l} = renew(x), name = x.room.trim(), dims = l.filter(i => i.type === 'dim').length, notes = l.filter(i => i.type === 'note').length;
+  askDel(`${no}번째 사진${name ? `(${name})` : ''}을 지울까요?`, `사진과 적은 치수 ${dims}개, 메모 ${notes}개가 지워지고 되살릴 수 없습니다.`, '사진 지우기', async () => {
+    turnNo++; await Promise.all([...making].filter(([k]) => k.startsWith(id)).map(([, p]) => p.catch(() => {})));
+    if(await write([['shots', id], ['photos', id], ['photos', 'jpg_' + id]])) route();
+  });
+}
 async function askSiteDel({id, name}){ // 현장 목록과 현장 화면에서 함께 쓴다
   const n = turnNo, shots = await shotsOf(id), dims = shots.flatMap(x => x.items).filter(i => i.type === 'dim').length; if(n !== turnNo || $('dAsk').open) return;
   askDel(`'${name}' 현장을 지울까요?`, `사진 ${shots.length}장과 적은 치수 ${dims}개가 모두 지워지고 되살릴 수 없습니다.`, '현장 지우기', async () => {
@@ -1983,7 +2018,9 @@ $('shareAll').onclick = () => setPicking(new Set(picking.size === $('shotGrid').
 /* ── 사진 순서 바꾸기. 사진을 길게 눌러 바로 끌거나, [순서 바꾸기]에서 끌거나 화살표로 한 칸씩 옮긴다. 휴대폰의 뒤로 가기로도 끝난다 ── */
 $('bArr').onclick = () => { history.pushState({in: 1, pick: 1}, '', location.hash); arranging = true; siteChrome(); };
 $('arrOff').onclick = () => history.back();
-async function saveOrder(){ if(!site) return; const s = {...site, order: [...$('shotGrid').children].map(li => li.dataset.id)}; if(await write([['sites', s.id, s]]) && site?.id === s.id) site = s; }
+// 끌거나 화살표로 옮긴 뒤에도 읽어 주는 번호가 지금 자리와 같게 한다
+function numBins(){ [...$('shotGrid').children].forEach((li, k) => li.querySelector('.bin')?.setAttribute('aria-label', `${k + 1}번째 사진 지우기`)); }
+async function saveOrder(){ numBins(); if(!site) return; const s = {...site, order: [...$('shotGrid').children].map(li => li.dataset.id)}; if(await write([['sites', s.id, s]]) && site?.id === s.id) site = s; }
 function moveBtns(li){ // 한 칸씩 옮기는 단추
   const d = document.createElement('div'); d.className = 'mv';
   for(const [say, k, path] of [['앞으로', -1, 'M15 5l-7 7 7 7'], ['뒤로', 1, 'M9 5l7 7-7 7']]){
